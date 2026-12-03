@@ -77,6 +77,7 @@ export function NotificationEscalationControl({
     <>
       <Button
         size="sm"
+        variant="ghost"
         disabled={blocked || busy}
         onClick={() => {
           setReason("");

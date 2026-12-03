@@ -1868,7 +1868,7 @@ body,
 
 .ui-button {
   min-height: 38px;
-  border-radius: 10px;
+  border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
   transition:
@@ -1880,7 +1880,7 @@ body,
 
 .ui-button-sm {
   min-height: 32px;
-  border-radius: 9px;
+  border-radius: 6px;
 }
 
 .ui-button-primary {
@@ -1894,13 +1894,21 @@ body,
 }
 
 .ui-button-secondary {
-  border-color: #d9dfea;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border-color: var(--border);
 }
 
 .ui-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-xs);
+  transform: none;
+  box-shadow: none;
   filter: none;
+}
+
+.ui-button-secondary:hover:not(:disabled),
+.ui-button-ghost:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--bg-hover);
 }
 
 .ui-card,

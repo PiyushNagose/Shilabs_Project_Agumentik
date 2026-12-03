@@ -4811,6 +4811,7 @@ function ProposalReviewPanel({
             ) : null}
             {canApprove && selectedProposal.status === "WAITING_APPROVAL" ? (
               <button
+                className="ui-button ui-button-primary"
                 disabled={proposalState.saving || !latestVersion}
                 onClick={() => void onApprove()}
                 type="button"
@@ -4821,6 +4822,7 @@ function ProposalReviewPanel({
             ) : null}
             {canSend ? (
               <button
+                className="ui-button ui-button-primary"
                 disabled={proposalState.saving || !selectedProposal.approvedVersion}
                 onClick={() => void onSend()}
                 type="button"

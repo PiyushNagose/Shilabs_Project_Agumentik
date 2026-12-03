@@ -314,7 +314,7 @@ export function LeadQuickView({
               <Mail size={16} /> Send email
             </Button>
           ) : null}
-          <Button onClick={onOpenProfile} variant="primary">
+          <Button onClick={onOpenProfile}>
             View full profile <ChevronRight size={16} />
           </Button>
         </>

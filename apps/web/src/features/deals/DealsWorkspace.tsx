@@ -913,7 +913,6 @@ export function DealsWorkspace({
                 setSelectedId(null);
                 onRouteChange(quickDeal.id);
               }}
-              variant="primary"
             >
               Open deal workspace <ArrowRight size={16} />
             </Button>
@@ -974,7 +973,7 @@ export function DealsWorkspace({
                 }
               })()
             }
-            variant="primary"
+            variant={createExistingDeal ? "secondary" : "primary"}
           >
             {createExistingDeal ? "Open existing deal" : "Create deal"}
           </Button>

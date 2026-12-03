@@ -333,7 +333,7 @@ function CatalogRow({
       <Badge tone={item.configuredByEnvironment ? "success" : "warning"}>
         {item.configuredByEnvironment ? "Ready" : "Setup required"}
       </Badge>
-      <Button size="sm" variant="primary" disabled={busy} onClick={onConnect}>
+      <Button size="sm" disabled={busy} onClick={onConnect}>
         {busy ? "Checking" : "Connect"}
       </Button>
     </div>

@@ -41,6 +41,14 @@ describe("NotificationEscalationControl", () => {
     vi.resetAllMocks();
   });
 
+  it("keeps the row action quiet and the confirmation action prominent", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Escalate" }).classList.contains("ui-button-ghost")).toBe(true);
+    const { dialog } = openForm();
+    expect(within(dialog).getByRole("button", { name: "Escalate" }).classList.contains("ui-button-primary")).toBe(true);
+    expect(within(dialog).getByRole("button", { name: "Cancel" }).classList.contains("ui-button-secondary")).toBe(true);
+  });
+
   it("requires a meaningful reason and does not call the API for whitespace", () => {
     setup();
     const { form, dialog } = openForm();
