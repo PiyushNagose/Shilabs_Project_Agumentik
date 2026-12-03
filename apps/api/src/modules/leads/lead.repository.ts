@@ -1,5 +1,9 @@
 import type { Contact, Prisma } from "@prisma/client";
 import { prisma } from "../../shared/prisma.js";
+import {
+  assertAssignableWorkspaceOwner,
+  recordLeadAssignmentAlert
+} from "./lead-assignment.service.js";
 
 const leadInclude = {
   company: true,
@@ -113,6 +117,10 @@ export async function createLeadWithAudit(input: {
         data: input.lead,
         include: leadInclude
       });
+      if (!lead.workspaceId) throw new Error("Lead workspace required");
+      if (lead.ownerId)
+        await assertAssignableWorkspaceOwner(transaction, lead.workspaceId, lead.ownerId);
+      await recordLeadAssignmentAlert(transaction, lead, input.actorId, true);
 
       await transaction.auditEvent.create({
         data: {
@@ -144,14 +152,38 @@ export async function updateLeadWithAudit(input: {
   actorId: string;
   action: string;
   before: Prisma.InputJsonValue;
+  assignmentOwnerId?: string | null;
 }): Promise<LeadRecord> {
   return prisma.$transaction(
     async (transaction) => {
+      if (input.action === "LEAD_ASSIGNED")
+        await transaction.$executeRaw`SELECT "id" FROM "Lead" WHERE "id" = ${input.leadId} FOR UPDATE`;
+      const previous =
+        input.action === "LEAD_ASSIGNED"
+          ? await transaction.lead.findUniqueOrThrow({ where: { id: input.leadId } })
+          : null;
+      if (previous?.workspaceId && input.assignmentOwnerId) {
+        await assertAssignableWorkspaceOwner(
+          transaction,
+          previous.workspaceId,
+          input.assignmentOwnerId
+        );
+      }
+      if (previous && previous.ownerId === input.assignmentOwnerId) {
+        return transaction.lead.findUniqueOrThrow({
+          where: { id: input.leadId },
+          include: leadInclude
+        });
+      }
       const lead = await transaction.lead.update({
         where: { id: input.leadId },
         data: input.data,
         include: leadInclude
       });
+      if (previous && previous.ownerId !== lead.ownerId) {
+        if (!lead.workspaceId) throw new Error("Lead workspace required");
+        await recordLeadAssignmentAlert(transaction, lead, input.actorId, false);
+      }
 
       await transaction.auditEvent.create({
         data: {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../shared/prisma.js";
 import { updateContact } from "../contacts/contact.service.js";
+import { ensureWorkspacePipeline } from "../pipeline/pipeline.service.js";
 import {
   completeHumanAction,
   requireHumanAction,
@@ -73,6 +74,7 @@ async function createIsolatedWorkspace(): Promise<string> {
 
 async function seedLead(workspaceId: string) {
   const suffix = randomUUID();
+  await ensureWorkspacePipeline(workspaceId);
   const stage = await prisma.pipelineStage.findFirstOrThrow({
     where: { workspaceId, status: "ACTIVE", pipeline: { status: "ACTIVE" } }
   });

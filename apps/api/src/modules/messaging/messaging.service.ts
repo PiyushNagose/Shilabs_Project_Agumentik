@@ -14,6 +14,9 @@ import {
 } from "../reply-processing/reply-processing.service.js";
 import { publishRealtimeEvent } from "../realtime/realtime.service.js";
 import { requireHumanActionInTransaction } from "../leads/lead-automation-ownership.service.js";
+import { normalizeWhatsAppPhone, routeWhatsAppInbound } from "./whatsapp-inbound-routing.js";
+import type { AuthenticatedUser } from "../auth/auth.types.js";
+import { isWorkspaceManager } from "../authorization/workspace-permissions.js";
 
 type PersistedWhatsAppProvider = "META_WHATSAPP" | "TWILIO";
 type PublicWhatsAppProvider = "META_WHATSAPP" | "TWILIO_WHATSAPP";
@@ -51,19 +54,10 @@ interface NormalizedInboundWhatsAppMessage {
 }
 
 interface WebhookValue {
+  metadata?: { phone_number_id?: string };
   statuses?: WebhookStatus[];
   messages?: WebhookMessage[];
   contacts?: { wa_id?: string }[];
-}
-
-function normalizePhone(phone: string | null | undefined): string | null {
-  if (!phone) return null;
-  const normalized = phone.trim().replace(/[()\s.-]/g, "");
-  return /^\+?[1-9]\d{7,14}$/u.test(normalized)
-    ? normalized.startsWith("+")
-      ? normalized
-      : `+${normalized}`
-    : null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -146,7 +140,11 @@ function publicProvider(provider: PersistedWhatsAppProvider): PublicWhatsAppProv
   return provider === "META_WHATSAPP" ? "META_WHATSAPP" : "TWILIO_WHATSAPP";
 }
 
-async function findLeadForInboundWhatsApp(waId: string): Promise<
+async function findLeadForInboundWhatsApp(
+  waId: string,
+  workspaceId?: string,
+  selectedLeadId?: string
+): Promise<
   | {
       ok: true;
       workspaceId: string;
@@ -156,13 +154,23 @@ async function findLeadForInboundWhatsApp(waId: string): Promise<
     }
   | { ok: false; code: string; message: string }
 > {
-  const normalized = normalizePhone(waId);
+  const normalized = normalizeWhatsAppPhone(waId);
   const leads = await prisma.lead.findMany({
     where: {
+      workspaceId,
+      id: selectedLeadId,
       contact: {
+        doNotContact: false,
         OR: [
           { whatsappId: waId },
-          ...(normalized ? [{ normalizedPhone: normalized }, { phone: normalized }] : [])
+          ...(normalized
+            ? [
+                { normalizedPhone: normalized },
+                { phone: normalized },
+                { whatsappId: normalized },
+                { whatsappId: normalized.slice(1) }
+              ]
+            : [])
         ]
       },
       status: { notIn: ["WON", "LOST", "DISQUALIFIED"] }
@@ -357,41 +365,160 @@ async function processStatus(
   }
 }
 
-async function processInboundMessage(input: {
+export async function processInboundMessage(input: {
   provider: PersistedWhatsAppProvider;
   message: NormalizedInboundWhatsAppMessage;
   payload: Prisma.InputJsonObject;
   replyProcessingOptions?: ProcessReplyOptions;
+  recipient?: string;
+  env?: NodeJS.ProcessEnv;
+  review?: { actor: AuthenticatedUser; eventId: string; leadId: string };
 }): Promise<void> {
   const { provider, message, payload } = input;
   const providerEventId = `whatsapp-inbound:${provider}:${message.id}`;
   const existingEvent = await prisma.whatsAppProviderEvent.findUnique({
     where: { provider_providerEventId: { provider, providerEventId } }
   });
-  if (existingEvent) return;
+  if (existingEvent && !input.review) return;
+  const review = input.review;
+  if (
+    review &&
+    (!isWorkspaceManager(review.actor) ||
+      !review.actor.activeWorkspaceId ||
+      existingEvent?.id !== review.eventId ||
+      existingEvent.workspaceId !== review.actor.activeWorkspaceId)
+  )
+    throw new AppError(403, "AUTHORIZATION_ERROR", "Incoming WhatsApp message cannot be reviewed.");
 
-  const match = await findLeadForInboundWhatsApp(message.from);
+  const routing = review
+    ? { workspaceId: review.actor.activeWorkspaceId, blocked: false }
+    : routeWhatsAppInbound(provider, input.recipient, input.env);
+  if (
+    routing.workspaceId &&
+    !(await prisma.workspace.findFirst({
+      where: { id: routing.workspaceId, status: "ACTIVE" },
+      select: { id: true }
+    }))
+  )
+    routing.blocked = true;
+  const match = routing.blocked
+    ? {
+        ok: false as const,
+        code: "INBOUND_ROUTE_UNRESOLVED",
+        message: "The receiving number does not have an active workspace route."
+      }
+    : await findLeadForInboundWhatsApp(message.from, routing.workspaceId, review?.leadId);
   const receivedAt = whatsappTimestamp(message.timestamp);
   const body = message.body;
 
   if (!match.ok) {
-    await prisma.whatsAppProviderEvent.create({
-      data: {
-        provider,
-        providerEventId,
-        providerMessageId: message.id,
-        type: "INBOUND_MESSAGE",
-        payload,
-        failureCode: match.code,
-        failureMessage: match.message,
-        processedAt: new Date()
+    if (review)
+      throw new AppError(
+        409,
+        "CONFLICT",
+        "Choose an active lead with this sender's WhatsApp number and permission to contact them."
+      );
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${providerEventId}))`;
+      if (
+        await tx.whatsAppProviderEvent.findUnique({
+          where: { provider_providerEventId: { provider, providerEventId } }
+        })
+      )
+        return;
+      await tx.whatsAppProviderEvent.create({
+        data: {
+          workspaceId: routing.blocked ? undefined : routing.workspaceId,
+          provider,
+          providerEventId,
+          providerMessageId: message.id,
+          type: "INBOUND_MESSAGE",
+          payload: { ...payload, _inboundReview: message as unknown as Prisma.InputJsonObject },
+          receivedAt,
+          failureCode:
+            routing.workspaceId && !routing.blocked ? `REVIEW_${match.code}` : match.code,
+          failureMessage: match.message,
+          processedAt: new Date()
+        }
+      });
+      if (routing.workspaceId && !routing.blocked) {
+        const candidates = await tx.lead.findMany({
+          where: {
+            workspaceId: routing.workspaceId,
+            contact: {
+              OR: [
+                { whatsappId: message.from },
+                { whatsappId: normalizeWhatsAppPhone(message.from) ?? "" },
+                { whatsappId: normalizeWhatsAppPhone(message.from)?.slice(1) ?? "" },
+                { phone: normalizeWhatsAppPhone(message.from) ?? "" },
+                { normalizedPhone: normalizeWhatsAppPhone(message.from) ?? "" }
+              ]
+            },
+            status: { notIn: ["WON", "LOST", "DISQUALIFIED"] }
+          },
+          select: { id: true }
+        });
+        for (const candidate of candidates)
+          await stopIncompatibleAutomation(tx, candidate.id, routing.workspaceId);
       }
     });
+    if (routing.workspaceId && !routing.blocked)
+      await Promise.all(
+        (["operations", "lead"] as const).map((entityType) =>
+          publishRealtimeEvent({
+            workspaceId: routing.workspaceId,
+            entityType,
+            action: "incoming-whatsapp-needs-review"
+          })
+        )
+      ).catch(() => undefined);
     return;
   }
 
   const persisted = await prisma.$transaction(
     async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${providerEventId}))`;
+      if (review)
+        await tx.$executeRaw`SELECT "id" FROM "WhatsAppProviderEvent" WHERE "id" = ${review.eventId} FOR UPDATE`;
+      const current = await tx.whatsAppProviderEvent.findUnique({
+        where: { provider_providerEventId: { provider, providerEventId } }
+      });
+      if (current) {
+        if (!review) return null;
+        if (current.workspaceId !== review.actor.activeWorkspaceId)
+          throw new AppError(404, "NOT_FOUND", "Incoming WhatsApp message not found.");
+        if (current.failureCode === null) {
+          const linked = await tx.message.findFirst({
+            where: {
+              providerMessageId: message.id,
+              workspaceId: current.workspaceId,
+              conversation: { leadId: review.leadId }
+            }
+          });
+          if (!linked)
+            throw new AppError(409, "CONFLICT", "This message is already linked to another lead.");
+          return null;
+        }
+        if (!["REVIEW_LEAD_NOT_FOUND", "REVIEW_AMBIGUOUS_LEAD_MATCH"].includes(current.failureCode))
+          throw new AppError(409, "CONFLICT", "This message is no longer awaiting review.");
+      }
+      const eligible = await tx.lead.findFirst({
+        where: {
+          id: match.leadId,
+          workspaceId: match.workspaceId,
+          status: { notIn: ["WON", "LOST", "DISQUALIFIED"] },
+          contact: { doNotContact: false }
+        },
+        include: { contact: true }
+      });
+      if (
+        !eligible ||
+        (normalizeWhatsAppPhone(eligible.contact.normalizedPhone ?? eligible.contact.phone) !==
+          normalizeWhatsAppPhone(message.from) &&
+          normalizeWhatsAppPhone(eligible.contact.whatsappId) !==
+            normalizeWhatsAppPhone(message.from))
+      )
+        throw new AppError(409, "CONFLICT", "This lead can no longer receive this message.");
       const conversationId =
         match.conversationId ??
         (
@@ -415,6 +542,7 @@ async function processInboundMessage(input: {
           body,
           deliveryStatus: "DELIVERED",
           deliveredAt: receivedAt,
+          sentAt: receivedAt,
           attachmentMetadata: message.media,
           providerReferences: message.replyToProviderMessageId
             ? [message.replyToProviderMessageId]
@@ -426,23 +554,55 @@ async function processInboundMessage(input: {
           }
         }
       });
-      await tx.whatsAppProviderEvent.create({
-        data: {
-          workspaceId: match.workspaceId,
-          provider,
-          providerEventId,
-          providerMessageId: message.id,
-          type: "INBOUND_MESSAGE",
-          payload,
-          processedAt: new Date()
-        }
-      });
-      await tx.conversation.update({
-        where: { id: conversationId },
+      const eventData = {
+        workspaceId: match.workspaceId,
+        provider,
+        providerEventId,
+        providerMessageId: message.id,
+        type: "INBOUND_MESSAGE" as const,
+        payload,
+        receivedAt,
+        processedAt: new Date(),
+        failureCode: null,
+        failureMessage: null
+      };
+      if (review) {
+        await tx.whatsAppProviderEvent.update({ where: { id: review.eventId }, data: eventData });
+        await tx.auditEvent.create({
+          data: {
+            workspaceId: match.workspaceId,
+            actorType: "USER",
+            actorId: review.actor.id,
+            entityType: "WhatsAppProviderEvent",
+            entityId: review.eventId,
+            action: "INBOUND_WHATSAPP_REVIEWED",
+            after: { leadId: match.leadId }
+          }
+        });
+      } else
+        await tx.whatsAppProviderEvent.create({
+          data: {
+            workspaceId: match.workspaceId,
+            provider,
+            providerEventId,
+            providerMessageId: message.id,
+            type: "INBOUND_MESSAGE",
+            payload,
+            processedAt: new Date()
+          }
+        });
+      await tx.conversation.updateMany({
+        where: {
+          id: conversationId,
+          OR: [{ lastMessageAt: null }, { lastMessageAt: { lt: receivedAt } }]
+        },
         data: { lastMessageAt: receivedAt }
       });
-      await tx.lead.update({
-        where: { id: match.leadId },
+      await tx.lead.updateMany({
+        where: {
+          id: match.leadId,
+          OR: [{ lastActivityAt: null }, { lastActivityAt: { lt: receivedAt } }]
+        },
         data: { lastActivityAt: receivedAt }
       });
       await tx.activity.create({
@@ -496,6 +656,7 @@ async function processInboundMessage(input: {
     },
     { maxWait: 10000, timeout: 30000 }
   );
+  if (!persisted) return;
   await publishRealtimeEvent({
     entityType: "lead",
     action: "whatsapp-reply-received",
@@ -503,7 +664,21 @@ async function processInboundMessage(input: {
     conversationId: persisted.conversationId,
     sourceEventType: "MESSAGE_RECEIVED"
   }).catch(() => undefined);
-  await processInboundMessageReply(persisted.messageId, input.replyProcessingOptions);
+  try {
+    await processInboundMessageReply(persisted.messageId, input.replyProcessingOptions);
+  } catch (error) {
+    if (!review) throw error;
+    await prisma.auditEvent.create({
+      data: {
+        workspaceId: match.workspaceId,
+        actorType: "SYSTEM",
+        entityType: "Message",
+        entityId: persisted.messageId,
+        action: "WHATSAPP_REPLY_ANALYSIS_UNAVAILABLE",
+        after: { reason: "Reply saved; human review remains required." }
+      }
+    });
+  }
 }
 
 export async function ingestMetaWhatsAppWebhook(input: {
@@ -537,6 +712,8 @@ export async function ingestMetaWhatsAppWebhook(input: {
       if (!message.id || !message.from) continue;
       await processInboundMessage({
         provider: "META_WHATSAPP",
+        recipient: value.metadata?.phone_number_id,
+        env: input.env,
         message: {
           id: message.id,
           from: message.from,
@@ -623,6 +800,8 @@ export async function ingestTwilioWhatsAppWebhook(input: {
   });
   await processInboundMessage({
     provider: "TWILIO",
+    recipient: twilioParam(input.body, "To"),
+    env: input.env,
     message: {
       id: messageSid,
       from,

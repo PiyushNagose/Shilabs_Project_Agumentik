@@ -39,3 +39,18 @@ E2E setup step 1 adds Mailpit for isolated local email verification. It is a rea
 provider adapter, not a fake success path. AWS SES remains the production adapter, and
 non-production SES usage requires the explicit `ALLOW_EXTERNAL_EMAIL_IN_NON_PRODUCTION`
 opt-in.
+
+Managers can review unmatched incoming emails in **Operations → Incoming email review**.
+Set the server-only `AWS_SES_INBOUND_ROUTES` JSON map from SES receiving addresses to
+active workspace IDs (for example, `{"sales@example.com":"workspace-id"}`). Routing uses
+the signed SES envelope destinations, never sender-supplied To headers. Configure SES
+receipt forwarding to the existing signed inbound endpoint separately.
+
+Meaningful unmatched emails assigned to a receiving workspace remain in review. A manager
+can create a lead through CRM and then explicitly link the email to an active lead with
+the same sender address, or dismiss it. Linking preserves the original received time and
+uses normal conversation/reply processing; ambiguous meaningful replies pause matching
+leads until reviewed. Review actions are audited and refresh through workspace realtime.
+Automatic replies stay out of this queue. Unmapped or conflicting recipient routes remain
+quarantined and cannot be claimed through another workspace's UI. No CRM records or
+outgoing messages are automatically created by this review flow.

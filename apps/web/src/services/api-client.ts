@@ -13,6 +13,7 @@ import type {
   InternalNotificationDto,
   LeadQualificationDto,
   LeadDto,
+  LeadIntakeResultDto,
   MeetingRequestDto,
   OperationsDashboardDto,
   MessageDirectionName,
@@ -111,6 +112,18 @@ export {
   type DealListParams
 } from "./api/deals.js";
 import { apiRequest } from "./api/core.js";
+import type { CompanyBody } from "./api/companies.js";
+import type { ContactBody } from "./api/contacts.js";
+
+export interface LeadIntakeBody extends Omit<LeadBody, "companyId" | "contactId"> {
+  idempotencyKey: string;
+  company: { id: string } | CompanyBody;
+  contact: { id: string } | Omit<ContactBody, "companyId" | "doNotContact">;
+}
+
+export function intakeLead(accessToken: string, body: LeadIntakeBody): Promise<LeadIntakeResultDto> {
+  return apiRequest("/api/leads/intake", accessToken, { method: "POST", body: JSON.stringify(body) });
+}
 
 export interface LeadListParams {
   search?: string;

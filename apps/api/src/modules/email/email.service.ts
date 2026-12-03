@@ -37,6 +37,8 @@ import { AwsSesProvider } from "../integrations/aws-ses/aws-ses.provider.js";
 import { MailpitEmailProvider } from "../integrations/mailpit/mailpit.provider.js";
 import { requireHumanActionInTransaction } from "../leads/lead-automation-ownership.service.js";
 import { assertCanMutateLead } from "../leads/lead.permissions.js";
+import { isWorkspaceManager } from "../authorization/workspace-permissions.js";
+import { routeInboundEmail } from "./email-inbound-routing.js";
 import { publishRealtimeEvent } from "../realtime/realtime.service.js";
 import type { EmailProvider } from "./email.provider.js";
 import { classifyInboundEmail } from "./inbound-email-classification.js";
@@ -608,7 +610,15 @@ export async function sendOutboundEmail(
   const existing = await prisma.outboundEmail.findUnique({
     where: { idempotencyKey: input.idempotencyKey }
   });
-  if (existing) return toOutboundEmailDto(existing);
+  if (existing) {
+    if (
+      existing.leadId !== input.leadId ||
+      existing.workspaceId !== (actor.activeWorkspaceId ?? null)
+    ) {
+      throw new AppError(409, "CONFLICT", "This email submission key is already in use.");
+    }
+    return toOutboundEmailDto(existing);
+  }
 
   const eligibility = await assessLeadEmailSendEligibility(input.leadId, actor.activeWorkspaceId);
   if (!eligibility.normalizedEmail || eligibility.code === "CONTACT_EMAIL_MISSING") {
@@ -616,31 +626,49 @@ export async function sendOutboundEmail(
   }
 
   const config = getSelectedEmailProviderConfig(options?.env);
-  const created = await prisma.outboundEmail.create({
-    data: {
-      workspaceId: eligibility.lead.workspaceId,
-      leadId: eligibility.lead.id,
-      contactId: eligibility.lead.contactId,
-      actorUserId: actor.id,
-      toEmail: eligibility.lead.contact.email ?? eligibility.normalizedEmail,
-      normalizedToEmail: eligibility.normalizedEmail,
-      fromEmail: config.fromEmail || "not-configured@local.invalid",
-      replyToEmail: config.replyToEmail,
-      ccEmails: input.ccEmails ?? [],
-      subject: input.subject,
-      textBody: input.textBody ?? null,
-      htmlBody: input.htmlBody ?? null,
-      attachmentMetadata: outboundAttachmentMetadata(input.attachments),
-      threadId: input.threadId ?? null,
-      inReplyTo: input.inReplyTo ?? null,
-      providerReferences: input.references ?? [],
-      senderType: "USER",
-      deliveryStatus: "PENDING",
-      provider: config.provider,
-      idempotencyKey: input.idempotencyKey,
-      status: "PENDING"
-    }
-  });
+  const reservation = await prisma.outboundEmail
+    .create({
+      data: {
+        workspaceId: eligibility.lead.workspaceId,
+        leadId: eligibility.lead.id,
+        contactId: eligibility.lead.contactId,
+        actorUserId: actor.id,
+        toEmail: eligibility.lead.contact.email ?? eligibility.normalizedEmail,
+        normalizedToEmail: eligibility.normalizedEmail,
+        fromEmail: config.fromEmail || "not-configured@local.invalid",
+        replyToEmail: config.replyToEmail,
+        ccEmails: input.ccEmails ?? [],
+        subject: input.subject,
+        textBody: input.textBody ?? null,
+        htmlBody: input.htmlBody ?? null,
+        attachmentMetadata: outboundAttachmentMetadata(input.attachments),
+        threadId: input.threadId ?? null,
+        inReplyTo: input.inReplyTo ?? null,
+        providerReferences: input.references ?? [],
+        senderType: "USER",
+        deliveryStatus: "PENDING",
+        provider: config.provider,
+        idempotencyKey: input.idempotencyKey,
+        status: "PENDING"
+      }
+    })
+    .then((email) => ({ email, claimed: true }))
+    .catch(async (error: unknown) => {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002")
+        throw error;
+      const reserved = await prisma.outboundEmail.findUnique({
+        where: { idempotencyKey: input.idempotencyKey }
+      });
+      if (
+        reserved?.leadId !== input.leadId ||
+        reserved.workspaceId !== (actor.activeWorkspaceId ?? null)
+      ) {
+        throw new AppError(409, "CONFLICT", "This email submission key is already in use.");
+      }
+      return { email: reserved, claimed: false };
+    });
+  const created = reservation.email;
+  if (!reservation.claimed) return toOutboundEmailDto(created);
 
   if (!eligibility.allowed) {
     return toOutboundEmailDto(
@@ -1190,7 +1218,7 @@ function normalizedInboundText(input: {
 }): string {
   const candidates = [
     input.notification.textBody?.trim(),
-    input.notification.htmlBody ? stripHtml(input.notification.htmlBody) : undefined,
+    input.notification.htmlBody ? stripHtml(input.notification.htmlBody) : undefined
   ];
   const body =
     candidates.find((candidate) => candidate !== undefined && candidate.length > 0) ?? "";
@@ -1218,6 +1246,8 @@ async function findLeadForInboundEmail(input: {
   normalizedFromEmail: string;
   headers: Map<string, string>;
   notification: SesInboundNotification;
+  workspaceId?: string;
+  selectedLeadId?: string;
 }): Promise<
   | {
       ok: true;
@@ -1236,11 +1266,12 @@ async function findLeadForInboundEmail(input: {
     }
 > {
   const explicitLeadId =
+    input.selectedLeadId ??
     input.headers.get("x-shilabs-lead-id") ??
     headerFromNotification(input.notification, input.headers, "x-shilabs-lead-id");
   if (explicitLeadId) {
-    const lead = await prisma.lead.findUnique({
-      where: { id: explicitLeadId },
+    const lead = await prisma.lead.findFirst({
+      where: { id: explicitLeadId, workspaceId: input.workspaceId },
       include: { contact: true, conversations: { where: { channel: "EMAIL" }, take: 1 } }
     });
     if (!lead) return { ok: false, code: "LEAD_NOT_FOUND", message: "Referenced lead not found" };
@@ -1286,6 +1317,7 @@ async function findLeadForInboundEmail(input: {
   if (explicitOutboundId) {
     const outbound = await prisma.outboundEmail.findFirst({
       where: {
+        lead: { workspaceId: input.workspaceId },
         OR: [
           { id: explicitOutboundId },
           { idempotencyKey: explicitOutboundId },
@@ -1342,7 +1374,7 @@ async function findLeadForInboundEmail(input: {
   ];
   if (references.length > 0) {
     const outbound = await prisma.outboundEmail.findFirst({
-      where: { providerMessageId: { in: references } },
+      where: { providerMessageId: { in: references }, lead: { workspaceId: input.workspaceId } },
       include: {
         lead: {
           include: { contact: true, conversations: { where: { channel: "EMAIL" }, take: 1 } }
@@ -1380,6 +1412,7 @@ async function findLeadForInboundEmail(input: {
   const leads = await prisma.lead.findMany({
     where: {
       status: { notIn: ["WON", "LOST", "DISQUALIFIED"] },
+      workspaceId: input.workspaceId,
       contact: { normalizedEmail: input.normalizedFromEmail }
     },
     include: { conversations: { where: { channel: "EMAIL" }, take: 1 } },
@@ -1425,31 +1458,48 @@ async function findLeadForInboundEmail(input: {
   };
 }
 
-export async function ingestSesInboundEmail(input: {
-  body: unknown;
-  rawBody: string;
-  headers: FeedbackHeaders;
-  env?: NodeJS.ProcessEnv;
-}): Promise<SesInboundEmailDto> {
+export async function ingestSesInboundEmail(
+  input: {
+    body: unknown;
+    rawBody: string;
+    headers: FeedbackHeaders;
+    env?: NodeJS.ProcessEnv;
+  },
+  review?: { actor: AuthenticatedUser; inboundEmailId: string; leadId: string }
+): Promise<SesInboundEmailDto> {
   const config = getAwsSesConfig(input.env);
-  if (config.status === "NOT_CONFIGURED") {
+  if (!review && config.status === "NOT_CONFIGURED") {
     throw new AppError(503, "PROVIDER_ERROR", "AWS SES inbound email is not configured", {
       missingConfig: config.missing
     });
   }
 
-  verifyFeedbackSignature({
-    headers: input.headers,
-    rawBody: input.rawBody,
-    secret: config.webhookSecret
-  });
+  if (!review && config.status !== "NOT_CONFIGURED")
+    verifyFeedbackSignature({
+      headers: input.headers,
+      rawBody: input.rawBody,
+      secret: config.webhookSecret
+    });
 
   const { eventId, notification } = parseSesInboundNotification(input.body);
   const originalNotification = structuredClone(notification);
   const duplicate = await prisma.inboundEmail.findUnique({
     where: { providerMessageId: notification.mail.messageId }
   });
-  if (duplicate) {
+  if (review) {
+    if (!isWorkspaceManager(review.actor) || !review.actor.activeWorkspaceId)
+      throw new AppError(403, "AUTHORIZATION_ERROR", "Manager access required");
+    if (
+      duplicate?.id !== review.inboundEmailId ||
+      duplicate.workspaceId !== review.actor.activeWorkspaceId
+    )
+      throw new AppError(404, "NOT_FOUND", "Incoming email not found");
+    if (duplicate.status === "PROCESSED" && duplicate.leadId !== review.leadId)
+      throw new AppError(409, "CONFLICT", "This email is already linked to another lead.");
+    if (duplicate.status !== "PROCESSED" && duplicate.failureCode === "DISMISSED_BY_USER")
+      throw new AppError(409, "CONFLICT", "This email is not awaiting review.");
+  }
+  if (duplicate && (!review || duplicate.status === "PROCESSED")) {
     return {
       provider: "AWS_SES",
       status: "DUPLICATE",
@@ -1507,11 +1557,31 @@ export async function ingestSesInboundEmail(input: {
     throw new AppError(400, "VALIDATION_ERROR", "Inbound sender email is invalid");
   }
 
-  const match = await findLeadForInboundEmail({
-    normalizedFromEmail,
-    headers: parsedContent.headers,
-    notification
-  });
+  // Route by the verified SES envelope, never by the sender-controlled MIME To header.
+  const routing = review
+    ? { workspaceId: review.actor.activeWorkspaceId, blocked: false }
+    : routeInboundEmail(notification.mail.destination, input.env);
+  if (
+    routing.workspaceId &&
+    !(await prisma.workspace.findFirst({
+      where: { id: routing.workspaceId, status: "ACTIVE" },
+      select: { id: true }
+    }))
+  )
+    routing.blocked = true;
+  const match: Awaited<ReturnType<typeof findLeadForInboundEmail>> = routing.blocked
+    ? {
+        ok: false,
+        code: "INBOUND_ROUTE_UNRESOLVED",
+        message: "The receiving address does not have one active workspace route."
+      }
+    : await findLeadForInboundEmail({
+        normalizedFromEmail,
+        headers: parsedContent.headers,
+        notification,
+        workspaceId: routing.workspaceId,
+        selectedLeadId: review?.leadId
+      });
   const receivedAt = receivedAtFromNotification(notification);
   const textBody = normalizedInboundText({ notification, rawBody: input.rawBody });
   const toEmails = notification.mail.commonHeaders?.to ?? notification.mail.destination;
@@ -1547,41 +1617,112 @@ export async function ingestSesInboundEmail(input: {
   );
 
   if (!match.ok) {
-    const failed = await prisma.inboundEmail.create({
-      data: {
-        workspaceId: match.workspaceId,
-        provider: "AWS_SES",
-        providerMessageId: notification.mail.messageId,
-        providerEventId: eventId,
-        leadId: match.leadId,
-        contactId: match.contactId,
-        fromEmail,
-        normalizedFromEmail,
-        toEmails,
-        ccEmails,
-        subject,
-        textBody,
-        htmlBody: notification.htmlBody ?? null,
-        attachmentMetadata: inboundAttachments,
-        threadId,
-        inReplyTo,
-        providerReferences,
-        senderType: "PROSPECT",
-        deliveryStatus: "DELIVERED",
-        rawProviderPayload: originalNotification as unknown as Prisma.InputJsonObject,
-        status: "FAILED",
-        failureCode: match.code,
-        failureMessage: match.message,
-        replyProcessingStatus: "SKIPPED",
-        receivedAt,
-        processedAt: new Date()
-      }
-    });
+    if (review)
+      throw new AppError(409, "CONFLICT", "This email could not be matched to the selected lead.");
+    const failed = await prisma.$transaction(
+      async (tx) => {
+        const quarantined = await tx.inboundEmail.create({
+          data: {
+            workspaceId: routing.blocked ? undefined : routing.workspaceId,
+            provider: "AWS_SES",
+            providerMessageId: notification.mail.messageId,
+            providerEventId: eventId,
+            fromEmail,
+            normalizedFromEmail,
+            toEmails,
+            ccEmails,
+            subject,
+            textBody,
+            htmlBody: notification.htmlBody ?? null,
+            attachmentMetadata: inboundAttachments,
+            threadId,
+            inReplyTo,
+            providerReferences,
+            senderType: "PROSPECT",
+            deliveryStatus: "DELIVERED",
+            rawProviderPayload: originalNotification as unknown as Prisma.InputJsonObject,
+            status: "FAILED",
+            failureCode: nonMeaningful
+              ? "NONMEANINGFUL_UNMATCHED"
+              : routing.workspaceId && !routing.blocked
+                ? `REVIEW_${match.code}`
+                : match.code,
+            failureMessage: match.message,
+            replyProcessingStatus: "SKIPPED",
+            receivedAt,
+            processedAt: new Date()
+          }
+        });
+        if (!nonMeaningful && quarantined.workspaceId) {
+          const candidates = await tx.lead.findMany({
+            where: {
+              workspaceId: quarantined.workspaceId,
+              contact: { normalizedEmail: normalizedFromEmail },
+              status: { notIn: ["WON", "LOST", "DISQUALIFIED"] }
+            },
+            select: { id: true }
+          });
+          for (const candidate of candidates)
+            await requireHumanActionInTransaction({
+              client: tx,
+              leadId: candidate.id,
+              actorType: "PROVIDER",
+              reason: "INCOMING_EMAIL_REQUIRES_REVIEW",
+              sourceType: "EMAIL_WEBHOOK",
+              sourceId: quarantined.id
+            });
+        }
+        return quarantined;
+      },
+      { maxWait: 10000, timeout: 30000 }
+    );
+    if (!nonMeaningful && failed.workspaceId) {
+      // CRM screens must refresh paused candidates as well as the review queue.
+      await Promise.all([
+        publishRealtimeEvent({
+          workspaceId: failed.workspaceId,
+          entityType: "operations",
+          action: "incoming-email-needs-review"
+        }),
+        publishRealtimeEvent({
+          workspaceId: failed.workspaceId,
+          entityType: "lead",
+          action: "incoming-email-needs-review"
+        })
+      ]).catch(() => undefined);
+    }
     return { provider: "AWS_SES", status: "FAILED", inboundEmail: toInboundEmailDto(failed) };
   }
 
   const processed = await prisma.$transaction(
     async (tx) => {
+      if (review) {
+        await tx.$executeRaw`SELECT "id" FROM "InboundEmail" WHERE "id" = ${review.inboundEmailId} FOR UPDATE`;
+        const current = await tx.inboundEmail.findUniqueOrThrow({
+          where: { id: review.inboundEmailId }
+        });
+        if (current.status === "PROCESSED") {
+          if (current.leadId !== review.leadId)
+            throw new AppError(409, "CONFLICT", "This email is already linked to another lead.");
+          return current;
+        }
+        if (current.failureCode === "DISMISSED_BY_USER")
+          throw new AppError(409, "CONFLICT", "This email has been dismissed.");
+        const target = await tx.lead.findFirst({
+          where: { id: match.leadId, workspaceId: review.actor.activeWorkspaceId },
+          include: { contact: true }
+        });
+        if (
+          target?.contact.normalizedEmail !== normalizedFromEmail ||
+          target.contact.doNotContact ||
+          isForbiddenLeadStatus(target.status)
+        )
+          throw new AppError(
+            409,
+            "CONFLICT",
+            "Choose an active lead with this sender's email and permission to contact them."
+          );
+      }
       const conversation =
         match.conversationId ??
         (
@@ -1622,43 +1763,65 @@ export async function ingestSesInboundEmail(input: {
         }
       });
 
-      const inbound = await tx.inboundEmail.create({
-        data: {
-          workspaceId: match.workspaceId,
-          provider: "AWS_SES",
-          providerMessageId: notification.mail.messageId,
-          providerEventId: eventId,
-          leadId: match.leadId,
-          contactId: match.contactId,
-          conversationId: conversation,
-          messageId: message.id,
-          fromEmail,
-          normalizedFromEmail,
-          toEmails,
-          ccEmails,
-          subject,
-          textBody,
-          htmlBody: notification.htmlBody ?? null,
-          attachmentMetadata: inboundAttachments,
-          threadId,
-          inReplyTo,
-          providerReferences,
-          senderType: "PROSPECT",
-          deliveryStatus: "DELIVERED",
-          rawProviderPayload: originalNotification as unknown as Prisma.InputJsonObject,
-          status: "PROCESSED",
-          replyProcessingStatus: nonMeaningful ? "SKIPPED" : "PENDING",
-          receivedAt,
-          processedAt: new Date()
-        }
-      });
+      const inboundData = {
+        workspaceId: match.workspaceId,
+        provider: "AWS_SES",
+        providerMessageId: notification.mail.messageId,
+        providerEventId: eventId,
+        leadId: match.leadId,
+        contactId: match.contactId,
+        conversationId: conversation,
+        messageId: message.id,
+        fromEmail,
+        normalizedFromEmail,
+        toEmails,
+        ccEmails,
+        subject,
+        textBody,
+        htmlBody: notification.htmlBody ?? null,
+        attachmentMetadata: inboundAttachments,
+        threadId,
+        inReplyTo,
+        providerReferences,
+        senderType: "PROSPECT",
+        deliveryStatus: "DELIVERED",
+        rawProviderPayload: originalNotification as unknown as Prisma.InputJsonObject,
+        status: "PROCESSED",
+        replyProcessingStatus: nonMeaningful ? "SKIPPED" : "PENDING",
+        receivedAt,
+        processedAt: new Date()
+      } satisfies Prisma.InboundEmailUncheckedCreateInput;
+      const inbound = review
+        ? await tx.inboundEmail.update({
+            where: { id: review.inboundEmailId },
+            data: { ...inboundData, failureCode: null, failureMessage: null }
+          })
+        : await tx.inboundEmail.create({ data: inboundData });
+      if (review)
+        await tx.auditEvent.create({
+          data: {
+            workspaceId: match.workspaceId,
+            actorType: "USER",
+            actorId: review.actor.id,
+            entityType: "InboundEmail",
+            entityId: inbound.id,
+            action: "INBOUND_EMAIL_REVIEWED",
+            after: { leadId: match.leadId }
+          }
+        });
 
-      await tx.conversation.update({
-        where: { id: conversation },
+      await tx.conversation.updateMany({
+        where: {
+          id: conversation,
+          OR: [{ lastMessageAt: null }, { lastMessageAt: { lt: receivedAt } }]
+        },
         data: { lastMessageAt: receivedAt }
       });
-      await tx.lead.update({
-        where: { id: match.leadId },
+      await tx.lead.updateMany({
+        where: {
+          id: match.leadId,
+          OR: [{ lastActivityAt: null }, { lastActivityAt: { lt: receivedAt } }]
+        },
         data: { lastActivityAt: receivedAt }
       });
       await tx.activity.create({

@@ -40,7 +40,6 @@ import { findPipelineStageById as findStageById } from "../pipeline/pipeline.rep
 import { ensureWorkspacePipeline } from "../pipeline/pipeline.service.js";
 import { toPipelineStageDto } from "../pipeline/pipeline.service.js";
 import { publishRealtimeEvent } from "../realtime/realtime.service.js";
-import { autoStartLeadAiAutomation } from "../followups/lead-ai-automation.service.js";
 import { isTerminalLeadStatus, stopAi } from "./lead-automation-ownership.service.js";
 import { sendOutboundEmail } from "../email/email.service.js";
 import {
@@ -120,6 +119,12 @@ async function sendAutomaticLeadAcknowledgement(
   if (outbound.status !== "SENT") return;
 
   await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`lead-acknowledgement:${lead.id}`}))`;
+    const recorded = await tx.message.findUnique({
+      where: { providerMessageId: outbound.providerMessageId ?? outbound.id },
+      select: { id: true }
+    });
+    if (recorded) return;
     const existingConversation = await tx.conversation.findFirst({
       where: { leadId: lead.id, channel: "EMAIL", status: "OPEN" },
       orderBy: { createdAt: "desc" },
@@ -288,7 +293,10 @@ function buildLeadWhere(actor: AuthenticatedUser, query: ListLeadsQuery): Prisma
     { company: { name: { contains: value, mode: "insensitive" } } },
     { contact: { firstName: { contains: value, mode: "insensitive" } } },
     { contact: { lastName: { contains: value, mode: "insensitive" } } },
-    { contact: { email: { contains: value, mode: "insensitive" } } }
+    { contact: { email: { contains: value, mode: "insensitive" } } },
+    { contact: { phone: { contains: value } } },
+    { contact: { normalizedPhone: { contains: value } } },
+    { contact: { whatsappId: { contains: value } } }
   ];
 
   const filters: Prisma.LeadWhereInput = {
@@ -376,12 +384,18 @@ export async function createLead(
     }
   });
 
-  const createdLead = (await findLeadById(lead.id)) ?? lead;
-  await sendAutomaticLeadAcknowledgement(actor, createdLead);
-  await autoStartLeadAiAutomation(actor, lead.id);
+  await finishLeadCreation(actor, lead.id);
   const hydratedLead = await findLeadById(lead.id);
   await publishRealtimeEvent({ entityType: "lead", action: "lead-created", leadId: lead.id });
+  await publishRealtimeEvent({ entityType: "notifications", action: "lead-assigned", leadId: lead.id });
   return toLeadDto(hydratedLead ?? lead);
+}
+
+export async function finishLeadCreation(actor: AuthenticatedUser, leadId: string): Promise<void> {
+  const lead = await findLeadById(leadId);
+  if (!lead) throw new AppError(404, "NOT_FOUND", "Lead not found");
+  assertCanAccessLead(actor, lead);
+  await sendAutomaticLeadAcknowledgement(actor, lead);
 }
 
 export async function listLeads(
@@ -467,6 +481,7 @@ export async function assignLead(
   }
 
   const existing = requireLead(await findLeadById(leadId));
+  assertCanMutateLead(actor, existing);
   if (input.ownerId) {
     const owner = await findAssignableUserById(input.ownerId);
     if (!owner) {
@@ -478,6 +493,7 @@ export async function assignLead(
     actorId: actor.id,
     leadId,
     action: leadEvents.assigned,
+    assignmentOwnerId: input.ownerId ?? null,
     before: getAssignmentSnapshot(existing),
     data: {
       owner: input.ownerId ? { connect: { id: input.ownerId } } : { disconnect: true }
@@ -485,6 +501,8 @@ export async function assignLead(
   });
 
   await publishRealtimeEvent({ entityType: "lead", action: "lead-assigned", leadId });
+  await publishRealtimeEvent({ entityType: "notifications", action: "lead-assigned", leadId });
+  await publishRealtimeEvent({ entityType: "task", action: "lead-assigned", leadId });
   return toLeadDto(lead);
 }
 

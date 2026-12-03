@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { defaultPipelineStages } from "./default-stages.js";
 import type { Prisma } from "@prisma/client";
 import type { PipelineDto, PipelineStageDto } from "@shilabs/shared-types";
 import { AppError } from "../../shared/errors.js";
@@ -124,6 +125,9 @@ export async function ensureWorkspacePipeline(workspaceId: string): Promise<Pipe
   }
   return prisma.$transaction(
     async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`workspace-pipeline:${workspaceId}`}))`;
+      const initialized = await tx.pipeline.findFirst({ where: { workspaceId, isDefault: true }, include: pipelineInclude });
+      if (initialized) return initialized;
       const pipeline = await tx.pipeline.create({
         data: { workspaceId, name: "Sales Pipeline", type: "SALES", isDefault: true },
         include: pipelineInclude
@@ -139,24 +143,17 @@ export async function ensureWorkspacePipeline(workspaceId: string): Promise<Pipe
         });
       }
       if (unattached.length === 0) {
-        const templates = await tx.pipelineStage.findMany({
-          where: { workspaceId: { not: workspaceId }, semanticKey: { not: null } },
-          distinct: ["semanticKey"],
-          orderBy: { order: "asc" }
-        });
-        const maximum = await tx.pipelineStage.aggregate({ _max: { order: true } });
-        for (const [position, template] of templates.entries()) {
+        for (const [position, template] of defaultPipelineStages.entries()) {
           await tx.pipelineStage.create({
             data: {
               workspaceId,
               pipelineId: pipeline.id,
               key: `P5_${randomUUID().replaceAll("-", "").toUpperCase()}`,
-              semanticKey: template.semanticKey,
+              semanticKey: template.key,
               label: template.label,
-              order: (maximum._max.order ?? 0) + position + 1,
+              order: template.order,
               position,
               probability: template.probability,
-              color: template.color,
               isClosed: template.isClosed,
               isWon: template.isWon,
               isLost: template.isLost

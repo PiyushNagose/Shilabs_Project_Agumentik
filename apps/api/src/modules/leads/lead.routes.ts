@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { UserRole } from "@prisma/client";
 import { asyncHandler } from "../../middleware/async-handler.js";
-import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
+import { getRequiredUser, requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import { validateBody, validateQuery } from "../../middleware/validate.middleware.js";
+import { leadIntakeSchema } from "./lead-intake.schemas.js";
+import { intakeLead } from "./lead-intake.service.js";
 import { listLeadActivitiesController } from "../activities/activity.controller.js";
 import {
   assignLeadController,
@@ -36,6 +38,9 @@ import {
 export const leadRoutes = Router();
 
 leadRoutes.use(requireAuth);
+leadRoutes.post("/intake", validateBody(leadIntakeSchema), asyncHandler(async (request, response) => {
+  response.status(201).json(await intakeLead(getRequiredUser(request), leadIntakeSchema.parse(request.body)));
+}));
 leadRoutes.post("/", validateBody(createLeadSchema), asyncHandler(createLeadController));
 leadRoutes.get("/", validateQuery(listLeadsQuerySchema), asyncHandler(listLeadsController));
 leadRoutes.get("/:id/activities", asyncHandler(listLeadActivitiesController));

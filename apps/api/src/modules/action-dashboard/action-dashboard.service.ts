@@ -14,15 +14,30 @@ import {
   toNegotiationHandoffDto
 } from "../notifications/notification.service.js";
 import { proposalInclude } from "../proposals/proposal.repository.js";
-import { companyVisibilityWhere, contactVisibilityWhere } from "../authorization/crm-record.permissions.js";
+import {
+  companyVisibilityWhere,
+  contactVisibilityWhere
+} from "../authorization/crm-record.permissions.js";
 import { AppError } from "../../shared/errors.js";
 
 const DASHBOARD_LIMIT = 25;
 const EXPECTED_AUTOMATION_STOP_CODES = [
-  "TERMINAL_LEAD_STATE", "DO_NOT_CONTACT", "AUTOMATION_PAUSED", "HUMAN_TAKEOVER_ACTIVE",
-  "PRIVACY_ERASURE", "AI_OWNERSHIP_INACTIVE", "AI_CONTROL_OFF", "AI_CONTROL_PAUSED",
-  "HUMAN_INTERVENTION_REQUIRED", "INBOUND_REPLY_RECEIVED", "CONTACT_DO_NOT_CONTACT",
-  "LEAD_STATUS_FORBIDS_OUTREACH", "MEANINGFUL_CLIENT_REPLY", "LEAD_AI_PAUSED", "LEAD_AI_OFF", "LEAD_AI_DISABLED"
+  "TERMINAL_LEAD_STATE",
+  "DO_NOT_CONTACT",
+  "AUTOMATION_PAUSED",
+  "HUMAN_TAKEOVER_ACTIVE",
+  "PRIVACY_ERASURE",
+  "AI_OWNERSHIP_INACTIVE",
+  "AI_CONTROL_OFF",
+  "AI_CONTROL_PAUSED",
+  "HUMAN_INTERVENTION_REQUIRED",
+  "INBOUND_REPLY_RECEIVED",
+  "CONTACT_DO_NOT_CONTACT",
+  "LEAD_STATUS_FORBIDS_OUTREACH",
+  "MEANINGFUL_CLIENT_REPLY",
+  "LEAD_AI_PAUSED",
+  "LEAD_AI_OFF",
+  "LEAD_AI_DISABLED"
 ];
 
 function canSeeAll(actor: AuthenticatedUser): boolean {
@@ -117,7 +132,8 @@ function domainEventTitle(eventType: string, aggregateType: string): string {
 export async function getSalesActionDashboard(
   actor: AuthenticatedUser
 ): Promise<SalesActionDashboardDto> {
-  if (!actor.activeWorkspaceId) throw new AppError(403, "AUTHORIZATION_ERROR", "An active workspace is required");
+  if (!actor.activeWorkspaceId)
+    throw new AppError(403, "AUTHORIZATION_ERROR", "An active workspace is required");
   const leadWhere = leadVisibilityWhere(actor);
   const notificationWhere = notificationVisibilityWhere(actor);
   const managersCanSeeOperations = canSeeAll(actor);
@@ -221,7 +237,15 @@ export async function getSalesActionDashboard(
           where: {
             workspaceId: actor.activeWorkspaceId,
             status: { in: ["FAILED", "ATTENTION_REQUIRED"] },
-            OR: [{ lastErrorCode: null }, { lastErrorCode: { notIn: EXPECTED_AUTOMATION_STOP_CODES, not: { startsWith: "MEANINGFUL_CLIENT_REPLY:" } } }],
+            OR: [
+              { lastErrorCode: null },
+              {
+                lastErrorCode: {
+                  notIn: EXPECTED_AUTOMATION_STOP_CODES,
+                  not: { startsWith: "MEANINGFUL_CLIENT_REPLY:" }
+                }
+              }
+            ],
             eventType: {
               notIn: [
                 "MEETING_REQUESTED",
@@ -240,7 +264,9 @@ export async function getSalesActionDashboard(
       prisma.lead.count({ where: leadWhere }),
       prisma.contact.count({ where: contactVisibilityWhere(actor) }),
       prisma.company.count({ where: companyVisibilityWhere(actor) }),
-      prisma.deal.count({ where: { workspaceId: actor.activeWorkspaceId, lead: leadWhere, status: "OPEN" } })
+      prisma.deal.count({
+        where: { workspaceId: actor.activeWorkspaceId, lead: leadWhere, status: "OPEN" }
+      })
     ])
   ]);
 
@@ -268,12 +294,21 @@ export async function getSalesActionDashboard(
     const delivery = evidence?.delivery as Prisma.JsonObject | undefined;
     const state = delivery?.state;
     const notificationDeliveryState =
-      state === "Pending" || state === "Disabled" || state === "NeedsAttention" || state === "Accepted"
-        ? state : undefined;
+      state === "Pending" ||
+      state === "Disabled" ||
+      state === "NeedsAttention" ||
+      state === "Accepted"
+        ? state
+        : undefined;
     return {
       id: `notification:${dto.id}`,
       notificationDeliveryState,
-      type: dto.type === "MEETING_CONFIRMATION" ? "MEETING_CONFIRMATION" : "NEGOTIATION_HANDOFF",
+      type:
+        dto.type === "MEETING_CONFIRMATION"
+          ? "MEETING_CONFIRMATION"
+          : dto.type === "LEAD_ASSIGNMENT"
+            ? "INTERNAL_ALERT"
+            : "NEGOTIATION_HANDOFF",
       severity: dto.severity,
       title: dto.title,
       detail: dto.type === "MEETING_CONFIRMATION" ? failureDetail(null, dto.body) : dto.body,
@@ -283,7 +318,7 @@ export async function getSalesActionDashboard(
       proposalId: null,
       sourceEntityType: dto.sourceEntityType,
       sourceEntityId: dto.sourceEntityId,
-      occurredAt: dto.createdAt,
+      occurredAt: dto.type === "LEAD_ASSIGNMENT" ? dto.updatedAt : dto.createdAt,
       lead: notification.lead ? toLeadDto(notification.lead) : null
     };
   });

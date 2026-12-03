@@ -132,6 +132,9 @@ async function deleteFollowUpsForLeadCompanyPrefix(): Promise<void> {
 
 describe("leads API", () => {
   beforeEach(async () => {
+    await prisma.internalNotification.deleteMany({
+      where: { lead: { company: { name: { startsWith: companyNamePrefix } } } }
+    });
     await prisma.authSession.deleteMany({
       where: {
         user: {
@@ -363,30 +366,39 @@ describe("leads API", () => {
     { leadType: null, source: "Cold outreach", outbound: true },
     { leadType: "New business", source: "cold_outreach", outbound: true },
     { leadType: "INBOUND", source: "Cold outreach", outbound: false }
-  ])("acknowledges $leadType from $source with truthful intake wording", async ({ leadType, source, outbound }) => {
-    vi.stubEnv("LEAD_ACK_ON_CREATE_IN_TEST", "true");
-    vi.stubEnv("LEAD_ACK_ON_CREATE", "true");
-    vi.stubEnv("EMAIL_PROVIDER", "AWS_SES");
-    vi.stubEnv("AWS_SES_REGION", "");
-    try {
-      const token = await login(adminEmail);
-      const lead = await createLead(token, { leadType, source });
-      const email = await prisma.outboundEmail.findUniqueOrThrow({
-        where: { idempotencyKey: `lead-acknowledgement:${lead.id}` }
-      });
-      expect(email.subject).toBe(outbound ? "Following up on our outreach" : "We received your request");
-      expect(email.textBody).toContain(outbound ? "review your details" : "received your request");
-      if (outbound) {
-        expect(email.textBody).not.toMatch(/received your (?:request|inquiry)|getting back|your reply/i);
+  ])(
+    "acknowledges $leadType from $source with truthful intake wording",
+    async ({ leadType, source, outbound }) => {
+      vi.stubEnv("LEAD_ACK_ON_CREATE_IN_TEST", "true");
+      vi.stubEnv("LEAD_ACK_ON_CREATE", "true");
+      vi.stubEnv("EMAIL_PROVIDER", "AWS_SES");
+      vi.stubEnv("AWS_SES_REGION", "");
+      try {
+        const token = await login(adminEmail);
+        const lead = await createLead(token, { leadType, source });
+        const email = await prisma.outboundEmail.findUniqueOrThrow({
+          where: { idempotencyKey: `lead-acknowledgement:${lead.id}` }
+        });
+        expect(email.subject).toBe(
+          outbound ? "Following up on our outreach" : "We received your request"
+        );
+        expect(email.textBody).toContain(
+          outbound ? "review your details" : "received your request"
+        );
+        if (outbound) {
+          expect(email.textBody).not.toMatch(
+            /received your (?:request|inquiry)|getting back|your reply/i
+          );
+        }
+        expect(email.status).not.toBe("SENT");
+        expect(email.senderType).toBe("SYSTEM");
+        expect(lead.automationOwnershipState).toBe("HUMAN_ACTIVE");
+        expect(await prisma.followUpSequence.count({ where: { leadId: lead.id } })).toBe(0);
+      } finally {
+        vi.unstubAllEnvs();
       }
-      expect(email.status).not.toBe("SENT");
-      expect(email.senderType).toBe("SYSTEM");
-      expect(lead.automationOwnershipState).toBe("HUMAN_ACTIVE");
-      expect(await prisma.followUpSequence.count({ where: { leadId: lead.id } })).toBe(0);
-    } finally {
-      vi.unstubAllEnvs();
     }
-  });
+  );
 
   it("edits manual lead fields without changing pipeline stage", async () => {
     const token = await login(adminEmail);

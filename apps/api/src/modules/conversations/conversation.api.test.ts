@@ -480,7 +480,11 @@ describe("M7/M8 conversations API", () => {
   it("sends a reviewed HUMAN reply idempotently and resumes follow-up", async () => {
     const token = await login();
     const lead = await createLead(token);
-    const actor = await prisma.user.findUniqueOrThrow({ where: { email: adminEmail } });
+    const savedLead = await prisma.lead.findUniqueOrThrow({ where: { id: lead.id } });
+    const actor = {
+      ...await prisma.user.findUniqueOrThrow({ where: { email: adminEmail } }),
+      activeWorkspaceId: savedLead.workspaceId ?? undefined
+    };
     await prisma.lead.update({ where: { id: lead.id }, data: { ownerId: actor.id } });
     const conversationResponse = await request(app)
       .post("/api/conversations")
@@ -497,7 +501,6 @@ describe("M7/M8 conversations API", () => {
     };
     const zohoTransport = () =>
       Promise.resolve(Response.json({ data: [{ details: { id: "zoho-note-1" } }] }));
-    const savedLead = await prisma.lead.findUniqueOrThrow({ where: { id: lead.id } });
     const reviewSequence = await prisma.followUpSequence.create({ data: {
       workspaceId: savedLead.workspaceId, leadId: lead.id, contactId: lead.contactId,
       conversationId: conversation.id, status: "ATTENTION_REQUIRED", cadenceDays: [1, 5, 9],

@@ -2,6 +2,7 @@ import type { AuditActorType, LeadAutomationOwnershipState, Prisma } from "@pris
 import { AppError } from "../../shared/errors.js";
 import { prisma } from "../../shared/prisma.js";
 import { publishRealtimeEvent } from "../realtime/realtime.service.js";
+import { resolveLeadAssignmentAlert } from "./lead-assignment.service.js";
 
 type TransactionClient = Prisma.TransactionClient;
 const ownershipTransactionOptions = { maxWait: 10_000, timeout: 30_000 };
@@ -218,6 +219,16 @@ export async function activateHumanInTransaction(
 export async function stopAiInTransaction(input: Omit<TransitionInput, "state">): Promise<void> {
   await stopPendingAutomation(input.client, input.leadId, input.reason);
   await transitionInTransaction({ ...input, state: "AI_STOPPED" });
+  const lead = await input.client.lead.findUnique({
+    where: { id: input.leadId },
+    include: { contact: { select: { doNotContact: true } } }
+  });
+  if (lead && (isTerminalLeadStatus(lead.status) || lead.contact.doNotContact))
+    await resolveLeadAssignmentAlert(
+      input.client,
+      input.leadId,
+      input.actorType === "USER" ? input.actorId : undefined
+    );
 }
 
 export async function completeHumanActionInTransaction(
@@ -240,6 +251,8 @@ export async function completeHumanActionInTransaction(
   }
 
   await transitionInTransaction({ ...input, state: "HUMAN_ACTION_COMPLETED" });
+  if (input.actorType === "USER")
+    await resolveLeadAssignmentAlert(input.client, input.leadId, input.actorId);
   const conversations = await input.client.conversation.findMany({
     where: { leadId: input.leadId, status: "OPEN" },
     select: { id: true }

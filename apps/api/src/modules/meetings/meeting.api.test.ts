@@ -603,7 +603,9 @@ describe("R21 meeting scheduling API", () => {
     });
     const seeded = await seedLead();
     const adminToken = await login(adminEmail);
-    const start = new Date("2026-12-01T09:00:00+05:30");
+    const start = new Date(Date.now() + 7 * 86400000);
+    start.setUTCHours(3, 30, 0, 0);
+    const confirmation = `Confirm meeting ${new Date(start.getTime() + 330 * 60000).toISOString().slice(0, 16).replace("T", " ")}`;
     const end = new Date(start.getTime() + 1800000);
     const created = await request(app).post("/api/meetings/requests")
       .set("Authorization", `Bearer ${adminToken}`).send({
@@ -616,14 +618,14 @@ describe("R21 meeting scheduling API", () => {
     } });
     const inbound = await prisma.message.create({ data: {
       workspaceId: "workspace_default", conversationId: conversation.id,
-      senderType: "PROSPECT", direction: "INBOUND", body: "Confirm meeting 2026-12-01 09:00"
+      senderType: "PROSPECT", direction: "INBOUND", body: confirmation
     } });
     const input = { leadId: seeded.leadId, conversationId: conversation.id, messageId: inbound.id };
     await expect(confirmMeetingFromCustomerReply(input)).resolves.toBe(false);
     await prisma.message.create({ data: {
       workspaceId: "workspace_default", conversationId: conversation.id,
       senderType: "USER", direction: "OUTBOUND",
-      body: "Please reply: Confirm meeting 2026-12-01 09:00", sentAt: new Date(Date.now() - 60000),
+      body: `Please reply: ${confirmation}`, sentAt: new Date(Date.now() - 60000),
       createdAt: new Date(inbound.createdAt.getTime() - 60000), deliveryStatus: "SENT"
     } });
     await prisma.lead.update({ where: { id: seeded.leadId }, data: { automationOwnershipState: "HUMAN_REQUIRED" } });

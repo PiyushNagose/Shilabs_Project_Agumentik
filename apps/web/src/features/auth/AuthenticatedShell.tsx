@@ -76,7 +76,7 @@ export function AuthenticatedShell(): React.JSX.Element {
       />
     );
   } else if (route.id === "operations") {
-    content = <OperationsDashboard accessToken={accessToken} />;
+    content = <OperationsDashboard accessToken={accessToken} canReviewInbound={isWorkspaceManager(user)} onOpenLeads={() => openWorkspace(null)} />;
   } else if (route.id === "contacts") {
     content = (
       <section className="app-page-content">

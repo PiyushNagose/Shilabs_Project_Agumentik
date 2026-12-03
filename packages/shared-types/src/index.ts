@@ -146,6 +146,34 @@ export interface LeadDto {
   stage: PipelineStageDto;
 }
 
+export interface LeadIntakeResultDto extends LeadDto {
+  intakeStatus: "CREATED" | "EXISTING";
+}
+
+export interface InboundEmailReviewItemDto {
+  id: string;
+  fromEmail: string;
+  subject: string | null;
+  textBody: string;
+  receivedAt: string;
+  reason: string;
+}
+
+export interface InboundEmailReviewDto extends PaginatedResponse<InboundEmailReviewItemDto> {
+  receivingAddresses: string[];
+}
+
+export interface InboundWhatsAppReviewItemDto {
+  id: string;
+  fromPhone: string;
+  textBody: string;
+  receivedAt: string;
+  reason: string;
+}
+export interface InboundWhatsAppReviewDto extends PaginatedResponse<InboundWhatsAppReviewItemDto> {
+  receivingNumbers: string[];
+}
+
 export const LEAD_AUTOMATION_OWNERSHIP_STATES = [
   "HUMAN_ACTIVE",
   "HUMAN_ACTION_COMPLETED",
@@ -843,7 +871,7 @@ export interface HumanTakeoverBriefingDto {
 export const NEGOTIATION_HANDOFF_STATUSES = ["ACTIVE", "ATTENTION_REQUIRED", "RESOLVED"] as const;
 export type NegotiationHandoffStatusName = (typeof NEGOTIATION_HANDOFF_STATUSES)[number];
 
-export const INTERNAL_NOTIFICATION_TYPES = ["NEGOTIATION_HANDOFF", "MEETING_CONFIRMATION"] as const;
+export const INTERNAL_NOTIFICATION_TYPES = ["LEAD_ASSIGNMENT", "NEGOTIATION_HANDOFF", "MEETING_CONFIRMATION"] as const;
 export type InternalNotificationTypeName = (typeof INTERNAL_NOTIFICATION_TYPES)[number];
 
 export const INTERNAL_NOTIFICATION_STATUSES = [
@@ -1723,6 +1751,8 @@ export interface OperationsUsageIndicatorDto {
 
 export interface OperationsDashboardDto {
   generatedAt: string;
+  incomingEmailReviewCount?: number;
+  incomingWhatsAppReviewCount?: number;
   providerHealth: OperationsProviderHealthDto[];
   work: {
     statusCounts: OperationsWorkStatusDto[];

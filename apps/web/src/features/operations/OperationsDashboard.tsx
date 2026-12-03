@@ -12,9 +12,12 @@ import { StateBlock } from "../../components/StateBlock.js";
 import { StatusBadge } from "../../components/StatusBadge.js";
 import { getOperationsDashboard, retryDomainEvent } from "../../services/api-client.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
+import { InboundEmailReview } from "./InboundEmailReview.js";
 
 interface OperationsDashboardProps {
   accessToken: string;
+  canReviewInbound?: boolean;
+  onOpenLeads?: () => void;
 }
 
 const OPERATIONS_SECTION_PREVIEW_LIMIT = 5;
@@ -207,7 +210,11 @@ function UsageCard({ item }: { item: OperationsUsageIndicatorDto }): React.JSX.E
   );
 }
 
-export function OperationsDashboard({ accessToken }: OperationsDashboardProps): React.JSX.Element {
+export function OperationsDashboard({
+  accessToken,
+  canReviewInbound = false,
+  onOpenLeads = () => undefined
+}: OperationsDashboardProps): React.JSX.Element {
   const {
     data: dashboard,
     loading,
@@ -338,12 +345,24 @@ export function OperationsDashboard({ accessToken }: OperationsDashboardProps): 
           <strong>
             {unhealthyProviders +
               dashboard.work.failedCount +
-              dashboard.work.attentionRequiredCount}
+              dashboard.work.attentionRequiredCount +
+              (dashboard.incomingEmailReviewCount ?? 0) +
+              (dashboard.incomingWhatsAppReviewCount ?? 0)}
           </strong>
           <span>attention items</span>
         </div>
       </header>
 
+      {canReviewInbound ? (
+        <InboundEmailReview accessToken={accessToken} onOpenLeads={onOpenLeads} />
+      ) : null}
+      {canReviewInbound ? (
+        <InboundEmailReview
+          accessToken={accessToken}
+          onOpenLeads={onOpenLeads}
+          channel="whatsapp"
+        />
+      ) : null}
       <div className="dashboard-summary-grid operations-summary-grid">
         <span>
           <small>Provider issues</small>

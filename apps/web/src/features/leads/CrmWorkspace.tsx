@@ -44,10 +44,8 @@ import {
   confirmMeetingRequest,
   createProposalAgentCorrection,
   completeTask,
-  createCompany,
-  createContact,
   createConversation,
-  createLead,
+  intakeLead,
   createMeetingRequest,
   generateLeadBriefing,
   generateMeetingBriefing,
@@ -313,7 +311,7 @@ const initialQualificationState: QualificationState = {
   error: null
 };
 
-function NewLeadForm({
+export function NewLeadForm({
   accessToken,
   currentUser,
   users,
@@ -322,7 +320,7 @@ function NewLeadForm({
   accessToken: string;
   currentUser: PublicUser;
   users: PublicUser[];
-  onCreated: (lead: LeadDto) => Promise<void>;
+  onCreated: (lead: LeadDto, reused?: boolean) => Promise<void>;
 }): React.JSX.Element {
   const newRecordValue = "__new__";
   const [companies, setCompanies] = useState<CompanyDto[]>([]);
@@ -349,6 +347,7 @@ function NewLeadForm({
   const [ownerId, setOwnerId] = useState(currentUser.id);
   const [nextAction, setNextAction] = useState("");
   const [busy, setBusy] = useState(false);
+  const [submissionKey] = useState(() => crypto.randomUUID());
   const [loadingRelationships, setLoadingRelationships] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -390,18 +389,10 @@ function NewLeadForm({
         setError("Provide a WhatsApp number for the preferred channel.");
         return;
       }
-      const resolvedCompanyId = creatingCompany
-        ? (
-            await createCompany(accessToken, {
-              name: companyName.trim(),
-              website: website.trim() || null
-            })
-          ).id
-        : companyId;
-      const resolvedContactId = creatingContact
-        ? (
-            await createContact(accessToken, {
-              companyId: resolvedCompanyId,
+      const lead = await intakeLead(accessToken, {
+        idempotencyKey: submissionKey,
+        company: creatingCompany ? { name: companyName.trim(), website: website.trim() || null } : { id: companyId },
+        contact: creatingContact ? {
               firstName: firstName.trim(),
               lastName: lastName.trim(),
               title: title.trim() || null,
@@ -410,12 +401,7 @@ function NewLeadForm({
               whatsappId: whatsappId.trim() || null,
               source,
               preferredChannel
-            })
-          ).id
-        : contactId;
-      const lead = await createLead(accessToken, {
-        companyId: resolvedCompanyId,
-        contactId: resolvedContactId,
+            } : { id: contactId },
         ownerId: ownerId || null,
         source,
         leadType: leadType.trim() || null,
@@ -428,7 +414,7 @@ function NewLeadForm({
         currency: "INR",
         nextAction: nextAction || null
       });
-      await onCreated(lead);
+      await onCreated(lead, lead.intakeStatus === "EXISTING");
     } catch (saveError) {
       setError(apiErrorMessage(saveError, "The lead could not be created"));
     } finally {
@@ -644,7 +630,6 @@ function NewLeadForm({
             ariaLabel="Lead owner"
             onChange={setOwnerId}
             options={[
-              { value: "", label: "Unassigned" },
               ...users.map((user) => ({
                 value: user.id,
                 label: `${user.firstName} ${user.lastName}`
@@ -2954,11 +2939,11 @@ export function CrmWorkspace({
               accessToken={accessToken}
               currentUser={currentUser}
               users={state.users}
-              onCreated={async (lead) => {
+              onCreated={async (lead, reused) => {
                 setCreateLeadOpen(false);
                 await loadWorkspace({ ...initialFilters, search: undefined }, lead.id);
                 toast.success({
-                  title: "Lead created",
+                  title: reused ? "Existing lead opened" : "Lead created",
                   detail: `${lead.contact.firstName} ${lead.contact.lastName}`
                 });
                 onRouteChange?.(lead.id, "Overview");

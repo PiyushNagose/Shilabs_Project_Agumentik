@@ -1,8 +1,14 @@
 import { Router, text } from "express";
+import { z } from "zod";
 import { UserRole } from "@prisma/client";
 import { getApiConfig } from "@shilabs/shared-config";
 import { asyncHandler } from "../../middleware/async-handler.js";
-import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
+import { getRequiredUser, requireAuth, requireRole } from "../../middleware/auth.middleware.js";
+import {
+  dismissInboundEmail,
+  linkInboundEmail,
+  listInboundEmailReview
+} from "./email-inbound-review.service.js";
 import { createWebhookRateLimiter } from "../../middleware/security.middleware.js";
 import { validateBody } from "../../middleware/validate.middleware.js";
 import {
@@ -25,6 +31,43 @@ import {
 } from "./email.schemas.js";
 
 export const emailRoutes = Router();
+const reviewRole = requireRole([UserRole.ADMIN, UserRole.SALES_MANAGER]);
+emailRoutes.get(
+  "/inbound/review",
+  requireAuth,
+  reviewRole,
+  asyncHandler(async (request, response) => {
+    const page = z.coerce.number().int().positive().default(1).parse(request.query.page);
+    response.json(await listInboundEmailReview(getRequiredUser(request), page));
+  })
+);
+emailRoutes.post(
+  "/inbound/review/:id/link",
+  requireAuth,
+  reviewRole,
+  asyncHandler(async (request, response) => {
+    const body = z
+      .object({ leadId: z.string().min(1) })
+      .strict()
+      .parse(request.body);
+    response.json(
+      await linkInboundEmail(
+        getRequiredUser(request),
+        z.string().min(1).parse(request.params.id),
+        body.leadId
+      )
+    );
+  })
+);
+emailRoutes.post(
+  "/inbound/review/:id/dismiss",
+  requireAuth,
+  reviewRole,
+  asyncHandler(async (request, response) => {
+    await dismissInboundEmail(getRequiredUser(request), z.string().min(1).parse(request.params.id));
+    response.sendStatus(204);
+  })
+);
 const webhookRateLimiter = createWebhookRateLimiter(getApiConfig());
 
 emailRoutes.get(

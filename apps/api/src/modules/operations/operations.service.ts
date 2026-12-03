@@ -6,6 +6,9 @@ import { AppError } from "../../shared/errors.js";
 import type { AuthenticatedUser } from "../auth/auth.types.js";
 import { getCalendarHealth } from "../calendar/calendar.service.js";
 import { getAwsSesHealth } from "../email/email.service.js";
+import { inboundReviewWhere } from "../email/email-inbound-review.service.js";
+import { whatsappReviewWhere } from "../messaging/whatsapp-inbound-routing.js";
+import { isWorkspaceManager } from "../authorization/workspace-permissions.js";
 import { getZohoBiginHealth } from "../integrations/zoho-bigin/zoho-bigin.service.js";
 import { getMessagingHealth } from "../messaging/messaging.service.js";
 import { getVoiceHealth } from "../voice/voice.service.js";
@@ -627,16 +630,32 @@ export async function getOperationsDashboard(
     throw new AppError(403, "AUTHORIZATION_ERROR", "An active workspace is required");
   }
 
-  const [providerHealth, work, unsyncedRecords, providerErrors, usage] = await Promise.all([
+  const [
+    providerHealth,
+    work,
+    unsyncedRecords,
+    providerErrors,
+    usage,
+    incomingEmailReviewCount,
+    incomingWhatsAppReviewCount
+  ] = await Promise.all([
     getProviderHealth(workspaceId),
     getWorkSummary(workspaceId),
     getUnsyncedRecords(workspaceId),
     getProviderErrors(workspaceId),
-    getUsageIndicators(workspaceId)
+    getUsageIndicators(workspaceId),
+    isWorkspaceManager(actor)
+      ? prisma.inboundEmail.count({ where: inboundReviewWhere(workspaceId) })
+      : Promise.resolve(0),
+    isWorkspaceManager(actor)
+      ? prisma.whatsAppProviderEvent.count({ where: whatsappReviewWhere(workspaceId) })
+      : Promise.resolve(0)
   ]);
 
   return {
     generatedAt: new Date().toISOString(),
+    incomingEmailReviewCount,
+    incomingWhatsAppReviewCount,
     providerHealth,
     work,
     unsyncedRecords,

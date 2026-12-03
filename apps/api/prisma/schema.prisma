@@ -345,6 +345,7 @@ enum NegotiationHandoffStatus {
 }
 
 enum InternalNotificationType {
+  LEAD_ASSIGNMENT
   NEGOTIATION_HANDOFF
   MEETING_CONFIRMATION
 }
@@ -1357,6 +1358,7 @@ model Lead {
   intelligence             LeadIntelligence?
   intelligenceDocuments    LeadDocument[]
   intelligenceDecisions    LeadIntelligenceDecision[]
+  intakeReceipts           LeadIntakeReceipt[]
 
   @@index([companyId])
   @@index([contactId])
@@ -1375,6 +1377,21 @@ model Lead {
   @@index([createdAt])
   @@index([workspaceId, status, score])
   @@index([workspaceId, ownerId])
+}
+
+model LeadIntakeReceipt {
+  id          String   @id @default(cuid())
+  workspaceId String
+  key         String
+  payloadHash String
+  leadId      String
+  createdLead Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, key])
+  @@index([leadId])
 }
 
 model LeadIntelligence {

@@ -1,0 +1,1 @@
+ALTER TYPE "InternalNotificationType" ADD VALUE IF NOT EXISTS 'LEAD_ASSIGNMENT';

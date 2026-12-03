@@ -104,6 +104,8 @@ services:
         sync: false
       - key: WHATSAPP_APP_SECRET
         sync: false
+      - key: WHATSAPP_INBOUND_ROUTES
+        sync: false
       - key: WHATSAPP_ACCESS_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
@@ -166,6 +168,8 @@ services:
         sync: false
       - key: AWS_SES_INBOUND_KEY_PREFIX
         value: inbound/
+      - key: AWS_SES_INBOUND_ROUTES
+        sync: false
       - key: AWS_SES_TIMEOUT_MS
         value: "30000"
       - key: AWS_SES_MAX_RETRIES
