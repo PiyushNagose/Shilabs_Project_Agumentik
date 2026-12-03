@@ -3168,11 +3168,11 @@ function LeadList({
               </span>
               <span title={lead.stage.label}>{lead.stage.label}</span>
               <span title={priority === "NONE" ? "No priority" : priority}>
-                {priority === "NONE" ? "-" : priority}
+                {priority === "NONE" ? "-" : statusLabel(priority)}
               </span>
               <span>
                 <strong>{lead.score}</strong>
-                <small>{lead.temperature}</small>
+                <small>{statusLabel(lead.temperature)}</small>
               </span>
               <span title={lead.nextAction ?? "No next action"}>
                 {lead.nextAction ?? "No next action"}
