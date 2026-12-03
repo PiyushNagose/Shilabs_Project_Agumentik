@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { getHostedMailpitConfig as hostedMailpitConfig } from "./mailpit-http.js";
 
 export interface ApiConfig {
   host: string;
@@ -761,14 +762,21 @@ export function assertProductionEnvironment(
   }
 
   const email = (env.EMAIL_PROVIDER ?? "").toUpperCase();
-  if (email !== "AWS_SES") errors.push("EMAIL_PROVIDER_MUST_BE_AWS_SES");
-  requireConfigured(env, errors, [
-    "AWS_SES_REGION",
-    "AWS_SES_FROM_EMAIL",
-    "AWS_SES_WEBHOOK_SECRET"
-  ]);
-  if (env.AWS_SES_USE_DEFAULT_CREDENTIAL_CHAIN !== "true") {
-    requireConfigured(env, errors, ["AWS_SES_ACCESS_KEY_ID", "AWS_SES_SECRET_ACCESS_KEY"]);
+  if (email === "MAILPIT") {
+    const capture = hostedMailpitConfig(env);
+    if (!capture) errors.push("MAILPIT_HOSTED_CAPTURE_REQUIRED");
+    else errors.push(...capture.missing);
+    requireConfigured(env, errors, ["MAILPIT_FROM_EMAIL"]);
+  } else {
+    if (email !== "AWS_SES") errors.push("EMAIL_PROVIDER_MUST_BE_AWS_SES");
+    requireConfigured(env, errors, [
+      "AWS_SES_REGION",
+      "AWS_SES_FROM_EMAIL",
+      "AWS_SES_WEBHOOK_SECRET"
+    ]);
+    if (env.AWS_SES_USE_DEFAULT_CREDENTIAL_CHAIN !== "true") {
+      requireConfigured(env, errors, ["AWS_SES_ACCESS_KEY_ID", "AWS_SES_SECRET_ACCESS_KEY"]);
+    }
   }
 
   const ai = (env.AI_PROVIDER ?? "").toLowerCase();
@@ -926,3 +934,9 @@ export async function emitOperationalAlert(
     );
   }
 }
+export {
+  getHostedMailpitConfig,
+  verifyHostedMailpit,
+  captureHostedMailpit
+} from "./mailpit-http.js";
+export type { HostedMailpitConfig } from "./mailpit-http.js";

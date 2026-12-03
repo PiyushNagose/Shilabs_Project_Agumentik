@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { captureHostedMailpit, verifyHostedMailpit } from "@shilabs/shared-config";
 import type { MailpitEmailConfig } from "../../../config/email-provider.js";
 import { AppError } from "../../../shared/errors.js";
 import type {
@@ -38,11 +39,21 @@ export class MailpitEmailProvider implements EmailProvider {
   }
 
   public async verifyConnection(): Promise<EmailHealthResult> {
+    if (this.config.http) {
+      await verifyHostedMailpit(this.config.http);
+      return { provider: "MAILPIT", sendingEnabled: true };
+    }
     await this.withTimeout(this.transport.verify(), "Mailpit SMTP health check failed");
     return { provider: "MAILPIT", sendingEnabled: true };
   }
 
   public async sendEmail(input: EmailSendInput): Promise<EmailSendResult> {
+    if (this.config.http) {
+      return {
+        provider: "MAILPIT",
+        providerMessageId: await captureHostedMailpit(this.config.http, input)
+      };
+    }
     const response = await this.withTimeout(
       this.transport.sendMail({
         from: input.from,

@@ -12,6 +12,7 @@ process.env.JWT_SECRET = "r27-notification-test-secret-32-chars-min";
 const adminEmail = "r27-notifications-admin@example.local";
 const repEmail = "r27-notifications-rep@example.local";
 const otherRepEmail = "r27-notifications-other@example.local";
+const workspaceSlug = "r27-notification-api";
 
 async function cleanup(): Promise<void> {
   await prisma.domainEventOutbox.deleteMany({
@@ -29,6 +30,7 @@ async function cleanup(): Promise<void> {
   await prisma.user.deleteMany({
     where: { email: { in: [adminEmail, repEmail, otherRepEmail] } }
   });
+  await prisma.workspace.deleteMany({ where: { slug: workspaceSlug } });
 }
 
 async function seedUsers(): Promise<{ adminId: string; repId: string; otherRepId: string }> {
@@ -65,7 +67,9 @@ async function seedUsers(): Promise<{ adminId: string; repId: string; otherRepId
       }
     })
   ]);
-  const workspace = await prisma.workspace.findUniqueOrThrow({ where: { slug: "default" } });
+  const workspace = await prisma.workspace.create({
+    data: { name: "Notification API tests", slug: workspaceSlug }
+  });
   await prisma.workspaceMember.createMany({
     data: [
       { workspaceId: workspace.id, userId: admin.id, role: WorkspaceRole.ADMIN, status: "ACTIVE" },
@@ -92,7 +96,7 @@ async function login(email: string): Promise<string> {
 }
 
 async function createNotification(assignedToUserId: string): Promise<string> {
-  const workspace = await prisma.workspace.findUniqueOrThrow({ where: { slug: "default" } });
+  const workspace = await prisma.workspace.findUniqueOrThrow({ where: { slug: workspaceSlug } });
   const notification = await prisma.internalNotification.create({
     data: {
       workspaceId: workspace.id,

@@ -15,7 +15,10 @@ import { redactSecrets } from "../../shared/redaction.js";
 import type { AuthenticatedUser } from "../auth/auth.types.js";
 import { isWorkspaceManager } from "../authorization/workspace-permissions.js";
 import { createCalendarProvider, ZoomConferenceProvider } from "../calendar/calendar.provider.js";
-import { isCalendarOAuthEnabled, resolveWorkspaceCalendarConfig } from "../calendar/calendar-oauth.service.js";
+import {
+  isCalendarOAuthEnabled,
+  resolveWorkspaceCalendarConfig
+} from "../calendar/calendar-oauth.service.js";
 import { getAwsSesHealth } from "../email/email.service.js";
 import { publishRealtimeEvent } from "../realtime/realtime.service.js";
 import { getMessagingHealth } from "../messaging/messaging.service.js";
@@ -53,8 +56,8 @@ const catalog: readonly CatalogDefinition[] = [
     key: "mailpit",
     provider: "MAILPIT",
     accountKey: "default",
-    name: "Mailpit",
-    description: "Local and test email delivery.",
+    name: "Mailpit test inbox",
+    description: "Captures test emails only. Messages are not delivered to customers.",
     category: "EMAIL"
   },
   {
@@ -306,7 +309,45 @@ export async function listIntegrations(actor: AuthenticatedUser): Promise<Integr
     prisma.integrationAccount.findMany({ where: { workspaceId }, orderBy: { updatedAt: "desc" } }),
     prisma.integrationSyncRun.findMany({ where: { workspaceId }, orderBy: { startedAt: "desc" } })
   ]);
-  const connections = accounts.flatMap<IntegrationConnectionDto>((account) => {
+  const calendarConfig = await resolveWorkspaceCalendarConfig(workspaceId).catch(() => null);
+  const refreshedAccounts = await Promise.all(
+    accounts.map(async (account) => {
+      const item = catalog.find(
+        (candidate) =>
+          candidate.provider === account.provider && candidate.accountKey === account.key
+      );
+      if (!item || account.status === "DISABLED") return account;
+      const selected =
+        item.key === "google-calendar"
+          ? calendarConfig?.provider === "google"
+          : item.key === "microsoft-calendar"
+            ? calendarConfig?.provider === "microsoft"
+            : item.key === "zoom-meetings"
+              ? calendarConfig?.conferenceProvider === "zoom"
+              : isEnvironmentConfigured(item);
+      const stale = !account.lastCheckedAt || Date.now() - account.lastCheckedAt.getTime() > 300000;
+      if (!stale && (selected || account.status === "NEEDS_ATTENTION")) return account;
+      let result: { configured: boolean; error: string | null };
+      try {
+        result = await providerHealth(item, workspaceId);
+      } catch (error) {
+        result = { configured: false, error: safeError(error) };
+      }
+      const healthy = result.configured && !result.error;
+      const checkedAt = new Date();
+      return prisma.integrationAccount.update({
+        where: { id: account.id },
+        data: {
+          status: healthy ? "CONNECTED" : "NEEDS_ATTENTION",
+          healthStatus: healthy ? "HEALTHY" : "NEEDS_ATTENTION",
+          lastCheckedAt: checkedAt,
+          lastHealthyAt: healthy ? checkedAt : undefined,
+          lastError: result.error
+        }
+      });
+    })
+  );
+  const connections = refreshedAccounts.flatMap<IntegrationConnectionDto>((account) => {
     const item = catalog.find(
       (candidate) => candidate.provider === account.provider && candidate.accountKey === account.key
     );
@@ -317,7 +358,7 @@ export async function listIntegrations(actor: AuthenticatedUser): Promise<Integr
     const syncStatus: IntegrationConnectionDto["syncStatus"] =
       latest.finishedAt === null ? "SYNCING" : latest.status === "FAILED" ? "FAILED" : "SUCCEEDED";
     const status: IntegrationConnectionDto["status"] =
-      dto.status === "DISABLED" ? "DISABLED" : syncStatus === "SYNCING" ? "SYNCING" : dto.status;
+      dto.status === "CONNECTED" && syncStatus === "SYNCING" ? "SYNCING" : dto.status;
     return [
       {
         ...dto,
@@ -336,7 +377,10 @@ export async function listIntegrations(actor: AuthenticatedUser): Promise<Integr
       name: item.name,
       description: item.description,
       category: item.category,
-      configuredByEnvironment: item.key === "google-calendar" ? isCalendarOAuthEnabled() || isEnvironmentConfigured(item) : isEnvironmentConfigured(item),
+      configuredByEnvironment:
+        item.key === "google-calendar"
+          ? isCalendarOAuthEnabled() || isEnvironmentConfigured(item)
+          : isEnvironmentConfigured(item),
       connected: connections.some((connection) => connection.key === item.key)
     })),
     summary: {
@@ -365,6 +409,7 @@ export async function connectIntegration(
   } catch (error) {
     result = { configured: false, error: safeError(error) };
   }
+  const healthy = result.configured && !result.error;
   const account = await prisma.integrationAccount.upsert({
     where: {
       workspaceId_provider_key: { workspaceId, provider: item.provider, key: item.accountKey }
@@ -374,21 +419,21 @@ export async function connectIntegration(
       provider: item.provider,
       key: item.accountKey,
       displayName: displayName ?? item.name,
-      status: result.configured ? "CONNECTED" : "NEEDS_ATTENTION",
-      healthStatus: result.configured ? "HEALTHY" : "NEEDS_ATTENTION",
+      status: healthy ? "CONNECTED" : "NEEDS_ATTENTION",
+      healthStatus: healthy ? "HEALTHY" : "NEEDS_ATTENTION",
       secretRef: `env:${item.key}`,
       publicConfig: { catalogKey: item.key, category: item.category },
       lastCheckedAt: checkedAt,
-      lastHealthyAt: result.configured ? checkedAt : null,
+      lastHealthyAt: healthy ? checkedAt : null,
       lastError: result.error
     },
     update: {
       displayName: displayName ?? item.name,
-      status: result.configured ? "CONNECTED" : "NEEDS_ATTENTION",
-      healthStatus: result.configured ? "HEALTHY" : "NEEDS_ATTENTION",
+      status: healthy ? "CONNECTED" : "NEEDS_ATTENTION",
+      healthStatus: healthy ? "HEALTHY" : "NEEDS_ATTENTION",
       disabledAt: null,
       lastCheckedAt: checkedAt,
-      lastHealthyAt: result.configured ? checkedAt : undefined,
+      lastHealthyAt: healthy ? checkedAt : undefined,
       lastError: result.error
     }
   });
@@ -430,9 +475,15 @@ export async function disableIntegration(
   const account = await prisma.$transaction(async (tx) => {
     if (current.provider === "GOOGLE_CALENDAR" && current.key === "default") {
       await tx.calendarOAuthState.deleteMany({ where: { workspaceId: workspaceIdFor(actor) } });
-      await tx.workspaceCalendarCredential.updateMany({ where: { workspaceId: workspaceIdFor(actor) }, data: { disabledAt: new Date() } });
+      await tx.workspaceCalendarCredential.updateMany({
+        where: { workspaceId: workspaceIdFor(actor) },
+        data: { disabledAt: new Date() }
+      });
     }
-    return tx.integrationAccount.update({ where: { id: current.id }, data: { status: "DISABLED", disabledAt: new Date() } });
+    return tx.integrationAccount.update({
+      where: { id: current.id },
+      data: { status: "DISABLED", disabledAt: new Date() }
+    });
   });
   await recordChange(actor, account, "integration-disabled");
   return toDto(account, item);
@@ -444,7 +495,10 @@ export async function disconnectIntegration(actor: AuthenticatedUser, id: string
   await prisma.$transaction(async (tx) => {
     if (account.provider === "GOOGLE_CALENDAR" && account.key === "default") {
       await tx.calendarOAuthState.deleteMany({ where: { workspaceId: workspaceIdFor(actor) } });
-      await tx.workspaceCalendarCredential.updateMany({ where: { workspaceId: workspaceIdFor(actor) }, data: { disabledAt: new Date(), encryptedRefreshToken: "" } });
+      await tx.workspaceCalendarCredential.updateMany({
+        where: { workspaceId: workspaceIdFor(actor) },
+        data: { disabledAt: new Date(), encryptedRefreshToken: "" }
+      });
     }
     await tx.integrationAccount.delete({ where: { id: account.id } });
   });

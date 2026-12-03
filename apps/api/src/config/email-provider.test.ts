@@ -32,6 +32,23 @@ describe("selected email provider config", () => {
     expect(config.missing).toContain("MAILPIT_DISABLED_IN_PRODUCTION");
   });
 
+  it("allows explicit authenticated HTTPS test capture without enabling production SMTP", () => {
+    expect(
+      getSelectedEmailProviderConfig({
+        NODE_ENV: "production",
+        EMAIL_PROVIDER: "MAILPIT",
+        MAILPIT_ALLOW_HOSTED_CAPTURE: "true",
+        MAILPIT_HTTP_URL: "https://inbox.example.test",
+        MAILPIT_HTTP_USERNAME: "capture",
+        MAILPIT_HTTP_PASSWORD: "test-only-long-password"
+      })
+    ).toMatchObject({
+      provider: "MAILPIT",
+      status: "CONFIGURED",
+      http: { url: "https://inbox.example.test" }
+    });
+  });
+
   it("prevents configured AWS SES usage in development without explicit opt-in", () => {
     const config = getSelectedEmailProviderConfig({
       NODE_ENV: "development",

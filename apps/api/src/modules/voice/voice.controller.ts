@@ -34,10 +34,12 @@ function assertExotelRequestAuthorized(request: Request): void {
 }
 
 export async function getVoiceHealthController(
-  _request: Request,
+  request: Request,
   response: Response<IntegrationHealthDto>
 ): Promise<void> {
-  response.status(200).json(await getVoiceHealth());
+  response
+    .status(200)
+    .json(await getVoiceHealth({ workspaceId: getRequiredUser(request).activeWorkspaceId }));
 }
 
 export async function createManualVoiceCallController(

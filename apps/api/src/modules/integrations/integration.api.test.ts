@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { UserRole, UserStatus } from "@prisma/client";
+import { vi } from "vitest";
 import type {
   AuthResponse,
   IntegrationConnectionDto,
@@ -54,6 +55,7 @@ function api(method: "get" | "post" | "delete", path: string, token: string, wor
 }
 
 describe("Phase 9 integration management API", () => {
+  afterEach(() => vi.unstubAllEnvs());
   afterAll(async () => {
     const workspaces = await prisma.workspace.findMany({
       where: { slug: { startsWith: marker } },
@@ -146,5 +148,70 @@ describe("Phase 9 integration management API", () => {
         "integration-disconnected"
       ])
     );
+  });
+
+  it("rechecks restored connections against the current provider configuration", async () => {
+    vi.stubEnv("MESSAGING_PROVIDER", "none");
+    const admin = await identity("restored");
+    const account = await prisma.integrationAccount.create({
+      data: {
+        workspaceId: admin.workspace.id,
+        provider: "TWILIO",
+        key: "whatsapp",
+        displayName: "Restored WhatsApp",
+        status: "CONNECTED",
+        healthStatus: "HEALTHY",
+        lastCheckedAt: new Date(0)
+      }
+    });
+    const dashboard = (
+      await api("get", "/api/integrations", admin.token, admin.workspace.id).expect(200)
+    ).body as IntegrationDashboardDto;
+    expect(dashboard.connections.find((item) => item.id === account.id)).toMatchObject({
+      status: "NEEDS_ATTENTION",
+      healthStatus: "NEEDS_ATTENTION",
+      configured: false,
+      lastError: "Provider is not configured on the server"
+    });
+    expect(dashboard.summary.connected).toBe(0);
+    await expect(
+      prisma.integrationAccount.findUniqueOrThrow({ where: { id: account.id } })
+    ).resolves.toMatchObject({ status: "NEEDS_ATTENTION" });
+
+    await api(
+      "post",
+      `/api/integrations/connections/${account.id}/disable`,
+      admin.token,
+      admin.workspace.id
+    ).expect(200);
+    const disabled = (
+      await api("get", "/api/integrations", admin.token, admin.workspace.id).expect(200)
+    ).body as IntegrationDashboardDto;
+    expect(disabled.connections.find((item) => item.id === account.id)?.status).toBe("DISABLED");
+  });
+
+  it("scopes provider health to the selected workspace when several workspaces exist", async () => {
+    vi.stubEnv("EMAIL_PROVIDER", "AWS_SES");
+    vi.stubEnv("AWS_SES_FROM_EMAIL", "");
+    vi.stubEnv("VOICE_PROVIDER", "none");
+    vi.stubEnv("ZOHO_BIGIN_CLIENT_ID", "");
+    vi.stubEnv("ZOHO_BIGIN_CLIENT_SECRET", "");
+    vi.stubEnv("ZOHO_BIGIN_REFRESH_TOKEN", "");
+    const first = await identity("health-first");
+    const second = await identity("health-second");
+    for (const actor of [first, second]) {
+      for (const route of [
+        "/api/email/health",
+        "/api/voice/health",
+        "/api/integrations/zoho-bigin/health"
+      ]) {
+        const response = await api("get", route, actor.token, actor.workspace.id).expect(200);
+        expect(response.body).toMatchObject({ configured: false, status: "NOT_CONFIGURED" });
+        const account = await prisma.integrationAccount.findUniqueOrThrow({
+          where: { id: response.body.accountId as string }
+        });
+        expect(account.workspaceId).toBe(actor.workspace.id);
+      }
+    }
   });
 });

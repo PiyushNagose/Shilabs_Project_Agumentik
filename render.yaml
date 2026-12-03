@@ -151,7 +151,19 @@ services:
       - key: EXOTEL_WEBHOOK_SECRET
         sync: false
       - key: EMAIL_PROVIDER
-        value: AWS_SES
+        sync: false
+      - key: MAILPIT_ALLOW_HOSTED_CAPTURE
+        sync: false
+      - key: MAILPIT_HTTP_URL
+        sync: false
+      - key: MAILPIT_HTTP_USERNAME
+        sync: false
+      - key: MAILPIT_HTTP_PASSWORD
+        sync: false
+      - key: MAILPIT_FROM_EMAIL
+        sync: false
+      - key: MAILPIT_TIMEOUT_MS
+        sync: false
       - key: AWS_SES_REGION
         sync: false
       - key: AWS_SES_FROM_EMAIL

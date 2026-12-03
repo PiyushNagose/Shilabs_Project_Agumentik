@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { captureHostedMailpit } from "@shilabs/shared-config";
 import type { WorkerMailpitConfig } from "./email.config.js";
 import type { WorkerEmailProvider, WorkerEmailSendInput } from "./aws-ses.provider.js";
 
@@ -24,6 +25,8 @@ export class WorkerMailpitProvider implements WorkerEmailProvider {
   }
 
   public async sendEmail(input: WorkerEmailSendInput): Promise<{ providerMessageId: string }> {
+    if (this.config.http)
+      return { providerMessageId: await captureHostedMailpit(this.config.http, input) };
     let timeout: NodeJS.Timeout | undefined;
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
       timeout = setTimeout(

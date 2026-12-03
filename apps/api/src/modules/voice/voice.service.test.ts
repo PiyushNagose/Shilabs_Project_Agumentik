@@ -165,7 +165,11 @@ describe("R22 voice provider foundation", () => {
   }, 45000);
 
   it("reports truthful not-configured voice health", async () => {
-    const health = await getVoiceHealth({ env: testEnv({ VOICE_PROVIDER: "none" }) });
+    const workspace = await prisma.workspace.findUniqueOrThrow({ where: { slug: "default" } });
+    const health = await getVoiceHealth({
+      env: testEnv({ VOICE_PROVIDER: "none" }),
+      workspaceId: workspace.id
+    });
 
     expect(health).toMatchObject({
       provider: "TWILIO",

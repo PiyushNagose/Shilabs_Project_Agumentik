@@ -218,7 +218,7 @@ export function toOutboundEmailDto(email: OutboundEmail): OutboundEmailDto {
 }
 
 function displayEmailProvider(provider: SelectedEmailProviderConfig["provider"]): string {
-  return provider === "MAILPIT" ? "Mailpit" : "AWS SES";
+  return provider === "MAILPIT" ? "Mailpit test inbox" : "AWS SES";
 }
 
 function emailProviderSecretRef(config: SelectedEmailProviderConfig): string | null {
@@ -231,6 +231,8 @@ function emailProviderSecretRef(config: SelectedEmailProviderConfig): string | n
 function emailProviderPublicConfig(config: SelectedEmailProviderConfig): Prisma.InputJsonObject {
   if (config.provider === "MAILPIT") {
     return {
+      testCaptureOnly: true,
+      transport: config.http ? "HTTPS" : "SMTP",
       host: config.host,
       port: config.port,
       secure: config.secure,

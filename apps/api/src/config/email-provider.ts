@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getHostedMailpitConfig, type HostedMailpitConfig } from "@shilabs/shared-config";
 import { getAwsSesConfig, type AwsSesConfig } from "./aws-ses.js";
 
 export type EmailProviderName = "AWS_SES" | "MAILPIT";
@@ -14,6 +15,7 @@ export interface MailpitEmailConfig {
   replyToEmail: string | null;
   timeoutMs: number;
   missing: string[];
+  http?: HostedMailpitConfig;
 }
 
 export type SelectedEmailProviderConfig =
@@ -61,13 +63,18 @@ function sanitizeAwsAsNotConfigured(
   };
 }
 
-function getMailpitConfig(raw: z.infer<typeof emailProviderSchema>): MailpitEmailConfig {
+function getMailpitConfig(
+  raw: z.infer<typeof emailProviderSchema>,
+  mailpitEnvironment: NodeJS.ProcessEnv
+): MailpitEmailConfig {
   const runtime = runtimeEnvironment(raw);
   const missing: string[] = [];
+  const http = getHostedMailpitConfig(mailpitEnvironment);
 
-  if (runtime === "production") {
+  if (runtime === "production" && !http) {
     missing.push("MAILPIT_DISABLED_IN_PRODUCTION");
   }
+  if (http) missing.push(...http.missing);
   if (!localMailpitHosts.has(raw.MAILPIT_SMTP_HOST)) {
     missing.push("MAILPIT_SMTP_HOST must be a local Mailpit host");
   }
@@ -89,7 +96,8 @@ function getMailpitConfig(raw: z.infer<typeof emailProviderSchema>): MailpitEmai
     fromEmail: raw.MAILPIT_FROM_EMAIL,
     replyToEmail: raw.MAILPIT_REPLY_TO_EMAIL || null,
     timeoutMs: raw.MAILPIT_TIMEOUT_MS,
-    missing
+    missing,
+    http
   };
 }
 
@@ -98,7 +106,7 @@ export function getSelectedEmailProviderConfig(
 ): SelectedEmailProviderConfig {
   const raw = emailProviderSchema.parse(env);
   if (raw.EMAIL_PROVIDER === "MAILPIT") {
-    return getMailpitConfig(raw);
+    return getMailpitConfig(raw, env);
   }
 
   const config = getAwsSesConfig(env);

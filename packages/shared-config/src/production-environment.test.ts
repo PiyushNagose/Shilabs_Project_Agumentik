@@ -23,6 +23,22 @@ const validProductionEnv: NodeJS.ProcessEnv = {
 };
 
 describe("production environment validation", () => {
+  it("allows hosted capture only with explicit opt-in, HTTPS and strong authentication", () => {
+    expect(() =>
+      assertProductionEnvironment({ ...validProductionEnv, EMAIL_PROVIDER: "MAILPIT" })
+    ).toThrow(/MAILPIT_HOSTED_CAPTURE_REQUIRED/);
+    expect(
+      assertProductionEnvironment({
+        ...validProductionEnv,
+        EMAIL_PROVIDER: "MAILPIT",
+        MAILPIT_ALLOW_HOSTED_CAPTURE: "true",
+        MAILPIT_HTTP_URL: "https://inbox.example.test",
+        MAILPIT_HTTP_USERNAME: "capture",
+        MAILPIT_HTTP_PASSWORD: "test-only-long-password",
+        MAILPIT_FROM_EMAIL: "sales@example.test"
+      })?.providers.email
+    ).toBe("MAILPIT");
+  });
   it("accepts secure production configuration and reports disabled optional providers", () => {
     expect(assertProductionEnvironment(validProductionEnv)).toMatchObject({
       database: "configured",

@@ -37,10 +37,12 @@ export async function sendOutboundEmailController(
 }
 
 export async function getAwsSesHealthController(
-  _request: Request,
+  request: Request,
   response: Response<IntegrationHealthDto>
 ): Promise<void> {
-  response.status(200).json(await getAwsSesHealth());
+  response
+    .status(200)
+    .json(await getAwsSesHealth({ workspaceId: getRequiredUser(request).activeWorkspaceId }));
 }
 
 export async function validateOutboundEmailPreSendController(
@@ -111,8 +113,11 @@ export async function ingestSesInboundEmailController(
 
 export async function receiveSesSnsController(request: Request, response: Response): Promise<void> {
   const result = await receiveSesSns(request.body);
-  const pending = result !== null && typeof result === "object" &&
-    "status" in result && result.status === "PENDING_MANUAL_CONFIRMATION";
+  const pending =
+    result !== null &&
+    typeof result === "object" &&
+    "status" in result &&
+    result.status === "PENDING_MANUAL_CONFIRMATION";
   response.status(pending ? 202 : 200).json(result);
 }
 

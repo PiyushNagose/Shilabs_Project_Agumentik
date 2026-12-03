@@ -1,4 +1,5 @@
 import { getWorkerAwsSesConfig, type WorkerAwsSesConfig } from "./aws-ses.config.js";
+import { getHostedMailpitConfig, type HostedMailpitConfig } from "@shilabs/shared-config";
 
 export interface WorkerMailpitConfig {
   provider: "MAILPIT";
@@ -10,6 +11,7 @@ export interface WorkerMailpitConfig {
   replyToEmail: string | null;
   timeoutMs: number;
   missing: string[];
+  http?: HostedMailpitConfig;
 }
 
 export type WorkerSelectedEmailConfig =
@@ -23,11 +25,14 @@ function runtimeEnvironment(env: NodeJS.ProcessEnv): string {
 
 function getMailpitConfig(env: NodeJS.ProcessEnv): WorkerMailpitConfig {
   const missing: string[] = [];
+  const http = getHostedMailpitConfig(env);
   const host = env.MAILPIT_SMTP_HOST ?? "localhost";
   const port = Number(env.MAILPIT_SMTP_PORT ?? 1025);
   const fromEmail = env.MAILPIT_FROM_EMAIL ?? "sales@shilabs.local";
 
-  if (runtimeEnvironment(env) === "production") missing.push("MAILPIT_DISABLED_IN_PRODUCTION");
+  if (runtimeEnvironment(env) === "production" && !http)
+    missing.push("MAILPIT_DISABLED_IN_PRODUCTION");
+  if (http) missing.push(...http.missing);
   if (!localMailpitHosts.has(host)) missing.push("MAILPIT_SMTP_HOST must be a local Mailpit host");
   if (!Number.isInteger(port) || port <= 0) missing.push("MAILPIT_SMTP_PORT");
   if (!fromEmail) missing.push("MAILPIT_FROM_EMAIL");
@@ -41,7 +46,8 @@ function getMailpitConfig(env: NodeJS.ProcessEnv): WorkerMailpitConfig {
     fromEmail,
     replyToEmail: env.MAILPIT_REPLY_TO_EMAIL ?? null,
     timeoutMs: Number(env.MAILPIT_TIMEOUT_MS ?? 10000),
-    missing
+    missing,
+    http
   };
 }
 

@@ -1674,8 +1674,10 @@ export function CrmWorkspace({
 
     setEmailComposerOpen(false);
     toast.success({
-      title: "Email sent",
-      detail: "Human action recorded. The workspace is refreshing."
+      title: result.outboundEmail.provider === "MAILPIT" ? "Email captured in Mailpit" : "Email sent",
+      detail: result.outboundEmail.provider === "MAILPIT"
+        ? "Test inbox only. This email was not delivered to the customer."
+        : "Human action recorded. The workspace is refreshing."
     });
 
     const [tasksResult, activitiesResult] = await Promise.allSettled([

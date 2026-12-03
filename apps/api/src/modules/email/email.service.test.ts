@@ -205,7 +205,8 @@ describe("AWS SES email service", () => {
   it("reports NOT_CONFIGURED without probing SES or returning fake health", async () => {
     const provider = new TestEmailProvider();
 
-    const health = await getAwsSesHealth({ env: {}, provider });
+    const workspace = await prisma.workspace.findUniqueOrThrow({ where: { slug: "default" } });
+    const health = await getAwsSesHealth({ env: {}, provider, workspaceId: workspace.id });
 
     expect(health.provider).toBe("AWS_SES");
     expect(health.status).toBe("NOT_CONFIGURED");
