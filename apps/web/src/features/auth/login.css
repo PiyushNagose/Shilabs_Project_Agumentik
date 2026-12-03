@@ -1,0 +1,284 @@
+.login-page.login-interactive {
+  --login-x: 0;
+  --login-y: 0;
+  min-height: 100svh;
+  padding: 32px 20px;
+  background: var(--bg-root);
+}
+
+.login-page.login-interactive::before {
+  background: repeating-linear-gradient(90deg, transparent 0 79px, #dbe2ef 79px 80px);
+  background-size: auto;
+  opacity: 0.2;
+  animation: none;
+  mask-image: linear-gradient(transparent, #000 45%, transparent);
+}
+
+.login-workspace {
+  position: relative;
+  width: min(100%, 440px);
+}
+
+.login-workspace .login-panel {
+  width: 100%;
+  padding: 32px;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 8px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 42px rgba(32, 38, 51, 0.06);
+}
+
+.login-workspace .login-panel::before {
+  display: none;
+}
+
+.login-workspace .login-brand {
+  margin-bottom: 20px;
+}
+
+.login-workspace .login-form {
+  margin-top: 24px;
+}
+
+.login-workspace .login-form button[type="submit"] {
+  width: 100%;
+}
+
+.login-visual {
+  position: relative;
+  height: 204px;
+  width: min(100%, 400px);
+  margin: 0 auto 8px;
+  perspective: 700px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.login-visual-tile,
+.login-visual-core {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition:
+    transform 650ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 400ms ease;
+  will-change: transform;
+}
+
+.login-visual-tile {
+  top: 52px;
+  width: 112px;
+  height: 104px;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow:
+    0 12px 24px rgba(32, 38, 51, 0.06),
+    inset 0 1px 0 #fff;
+  backdrop-filter: blur(12px);
+}
+
+.login-visual-human {
+  left: 0;
+  transform: translate3d(calc(var(--login-x) * -15px), calc(var(--login-y) * -10px), 0)
+    rotateX(calc(var(--login-y) * -10deg)) rotateY(calc(var(--login-x) * 15deg)) rotate(-8deg);
+}
+
+.login-visual-ai {
+  right: 0;
+  transform: translate3d(calc(var(--login-x) * 18px), calc(var(--login-y) * 12px), 0)
+    rotateX(calc(var(--login-y) * -12deg)) rotateY(calc(var(--login-x) * 15deg)) rotate(8deg);
+}
+
+.login-visual-symbol {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--accent-surface);
+  color: var(--accent);
+}
+
+.login-visual-ai .login-visual-symbol {
+  background: #e8f5f1;
+  color: var(--secondary);
+}
+
+.login-visual-detail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.login-visual-core {
+  inset: 32px auto auto calc(50% - 52px);
+  width: 104px;
+  height: 104px;
+  gap: 9px;
+  color: white;
+  background: var(--accent);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 14px 28px rgba(37, 99, 235, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transform: translate3d(calc(var(--login-x) * 9px), calc(var(--login-y) * -6px), 20px)
+    rotateX(calc(var(--login-y) * -10deg)) rotateY(calc(var(--login-x) * 12deg));
+  font-weight: 650;
+  font-size: 14px;
+}
+
+.login-core-spark,
+.login-core-shield {
+  transition:
+    opacity 300ms ease,
+    transform 500ms ease;
+}
+
+.login-core-shield {
+  position: absolute;
+  top: 22px;
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+.login-interactive[data-private="true"] .login-core-spark {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+.login-interactive[data-private="true"] .login-core-shield {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.login-interactive[data-private="true"] .login-visual-tile {
+  transform: translateY(6px) rotate(0);
+}
+
+.login-interactive[data-private="true"] .login-visual-core {
+  transform: translateZ(20px);
+}
+
+.login-visual-track {
+  position: absolute;
+  inset: 100px 48px auto;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.login-visual-track i {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: loginSignal 4s ease-in-out infinite;
+}
+
+.login-visual-track i + i {
+  background: var(--secondary);
+  animation-delay: -2s;
+}
+
+.login-interactive[data-private="true"] .login-visual-track i {
+  animation-play-state: paused;
+}
+
+.login-visual-caption {
+  position: absolute;
+  inset: auto 0 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.login-visual-caption span {
+  width: 22px;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+@keyframes loginSignal {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-page.login-interactive {
+    padding: 20px 16px;
+  }
+  .login-workspace .login-panel {
+    padding: 24px;
+  }
+  .login-visual {
+    height: 184px;
+    width: min(100%, 340px);
+  }
+  .login-visual-tile {
+    width: 96px;
+    height: 94px;
+    font-size: 12px;
+  }
+  .login-visual-core {
+    width: 88px;
+    height: 96px;
+    left: calc(50% - 44px);
+  }
+  .login-visual-detail {
+    font-size: 9px;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 350px) {
+  .login-visual-tile {
+    width: 86px;
+  }
+  .login-visual-core {
+    width: 76px;
+    left: calc(50% - 38px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .login-interactive .login-visual-tile,
+  .login-interactive .login-visual-core,
+  .login-interactive .login-core-spark,
+  .login-interactive .login-core-shield {
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+  .login-visual-track i {
+    animation: none;
+    display: none;
+  }
+}
