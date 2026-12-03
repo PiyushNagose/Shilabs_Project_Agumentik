@@ -85,6 +85,20 @@ describe("workspace content motion", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it("reads minified CSS seconds as milliseconds in production", () => {
+    const tokens: Record<string, string> = {
+      "--motion-reveal": "1s",
+      "--motion-stagger": ".14s",
+      "--motion-stagger-limit": ".42s"
+    };
+    vi.stubGlobal("getComputedStyle", () => ({
+      getPropertyValue: (name: string) => tokens[name] ?? ""
+    }));
+    render(<Workspace />);
+    expect(animate.mock.calls.map((call) => call[1].duration)).toEqual([1000, 1000, 1000, 1000]);
+    expect(animate.mock.calls.map((call) => call[1].delay)).toEqual([0, 140, 280, 420]);
+  });
+
   it("restarts correctly after the Strict Mode setup and cleanup check", () => {
     render(
       <StrictMode>

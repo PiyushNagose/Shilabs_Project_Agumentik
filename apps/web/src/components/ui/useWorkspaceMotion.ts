@@ -56,9 +56,17 @@ export function useWorkspaceMotion(navigationKey: string) {
     if (!root || typeof root.animate !== "function") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const styles = getComputedStyle(root);
-    const duration = parseFloat(styles.getPropertyValue("--motion-reveal")) || 1000;
-    const stagger = parseFloat(styles.getPropertyValue("--motion-stagger")) || 140;
-    const staggerLimit = parseFloat(styles.getPropertyValue("--motion-stagger-limit")) || 420;
+    const milliseconds = (name: string, fallback: number): number => {
+      const value = styles.getPropertyValue(name).trim();
+      const amount = parseFloat(value);
+      // Production CSS minification can turn 1000ms into 1s.
+      return Number.isFinite(amount) && amount >= 0
+        ? amount * (value.endsWith("s") && !value.endsWith("ms") ? 1000 : 1)
+        : fallback;
+    };
+    const duration = milliseconds("--motion-reveal", 1000);
+    const stagger = milliseconds("--motion-stagger", 140);
+    const staggerLimit = milliseconds("--motion-stagger-limit", 420);
     const distance = styles.getPropertyValue("--motion-distance").trim() || "14px";
     const easing =
       styles.getPropertyValue("--motion-ease").trim() || "cubic-bezier(0.22, 0.61, 0.36, 1)";
