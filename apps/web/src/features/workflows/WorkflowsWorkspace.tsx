@@ -109,9 +109,7 @@ export function WorkflowsWorkspace({
     <section className="agents-workspace">
       <header className="agents-toolbar">
         <div>
-          <span className="section-eyebrow">AUTOMATION / WORKFLOWS</span>
           <h2>Workflows</h2>
-          <p>Coordinate durable CRM actions, people, and reusable agents.</p>
         </div>
         {canManage ? (
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
@@ -253,7 +251,7 @@ function WorkflowDetail({
             <GitBranch size={21} />
           </i>
           <div>
-            <span>WORKFLOW</span>
+            <span>Workflow</span>
             <h2>{workflow.name}</h2>
             <p>{workflow.description}</p>
           </div>

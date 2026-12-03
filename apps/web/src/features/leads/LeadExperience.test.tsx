@@ -36,6 +36,12 @@ function activity(patch: Partial<ActivityDto> = {}): ActivityDto {
 describe("LeadTimeline", () => {
   afterEach(cleanup);
 
+  it("does not repeat an identical activity title in the description", () => {
+    render(<LeadTimeline activities={[activity({ title: "Note added", type: "NOTE_ADDED", summary: "Note added", description: "Note added" })]} />);
+    expect(screen.getAllByText("Note added")).toHaveLength(1);
+    expect(screen.getByLabelText("Lead business activity").querySelector("time")?.getAttribute("datetime")).toBe(occurredAt);
+  });
+
   it("renders business-readable activity labels with semantic timestamps", () => {
     render(<LeadTimeline activities={[activity()]} />);
 

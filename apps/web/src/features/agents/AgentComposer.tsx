@@ -289,9 +289,7 @@ export function AgentComposer({
     <section className="agent-composer">
       <header className="composer-toolbar">
         <div>
-          <span className="records-eyebrow">AGENT / COMPOSER</span>
-          <h3>Visual behavior</h3>
-          <p>Choose how this agent responds, makes decisions, and hands work to a person.</p>
+          <h3>Agent composer</h3>
         </div>
         <div className="composer-toolbar-actions">
           <Badge tone={dirty ? "warning" : agent.draftVersion ? "neutral" : "success"}>
@@ -416,7 +414,7 @@ export function AgentComposer({
             <>
               <header>
                 <div>
-                  <span>STEP SETTINGS</span>
+                  <span>Step settings</span>
                   <h4>{selected.label}</h4>
                 </div>
                 <Badge>{selected.type.replaceAll("_", " ")}</Badge>
@@ -645,10 +643,10 @@ function PreviewInspector({
     <div className="composer-preview">
       <header>
         <div>
-          <span>PREVIEW</span>
+          <span>Preview</span>
           <h4>Steps that will run</h4>
         </div>
-        <Badge tone="success">SAFE PREVIEW ONLY</Badge>
+        <Badge tone="success">Preview only</Badge>
       </header>
       {preview.steps.map((step) => (
         <article key={step.nodeId}>

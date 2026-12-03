@@ -104,13 +104,13 @@ describe("WorkflowBuilder", () => {
 
     const publishButton = screen.getByRole("button", { name: /published/i });
     expect(publishButton.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("PUBLISHED")).toBeTruthy();
+    expect(screen.getByText("Published", { selector: ".ui-badge" })).toBeTruthy();
 
     const waitButton = within(palette).getByText("Wait").closest("button");
     expect(waitButton).toBeTruthy();
     if (!waitButton) throw new Error("Wait palette action is missing");
     fireEvent.click(waitButton);
     expect(screen.getByRole("button", { name: /^publish$/i }).hasAttribute("disabled")).toBe(false);
-    expect(screen.getByText("UNSAVED")).toBeTruthy();
+    expect(screen.getByText("Unsaved")).toBeTruthy();
   });
 });

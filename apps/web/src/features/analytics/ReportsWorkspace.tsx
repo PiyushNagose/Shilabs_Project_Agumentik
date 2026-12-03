@@ -58,9 +58,8 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
       {error ? <p className="refresh-error">{error} Showing the last loaded report.</p> : null}
       <header className="command-center-header">
         <div>
-          <span className="section-eyebrow">PERFORMANCE / REPORTS</span>
           <h2>Human and AI performance</h2>
-          <p>{report.scopeLabel}. Human work and automation are measured separately.</p>
+          <p>{report.scopeLabel}</p>
           <small className="dashboard-updated">Updated {formatDate(report.generatedAt)}</small>
         </div>
         <Button onClick={() => void load()}>
@@ -91,7 +90,7 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
         />
       </section>
 
-      <KpiSection title="Human performance" eyebrow="HUMAN ACCOUNTABILITY" tone="accent">
+      <KpiSection title="Human performance" tone="accent">
         <Kpi
           label="Average response time"
           value={minutes(report.humanKpis.averageResponseMinutes)}
@@ -117,7 +116,7 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
         />
       </KpiSection>
 
-      <KpiSection title="AI performance" eyebrow="AI ACCOUNTABILITY" tone="success" ai>
+      <KpiSection title="AI performance" tone="success" ai>
         <Kpi label="Follow-ups sent" value={report.aiKpis.followUpsSent} />
         <Kpi label="Replies generated" value={report.aiKpis.repliesGenerated} />
         <Kpi label="Meetings generated" value={report.aiKpis.meetingsGenerated} />
@@ -134,7 +133,6 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
       <section className="accountability-section" aria-label="Team responsibility">
         <header>
           <div>
-            <span className="section-eyebrow">TEAM RESPONSIBILITY</span>
             <h3>Work by team member</h3>
           </div>
         </header>
@@ -162,13 +160,11 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
 
 function KpiSection({
   title,
-  eyebrow,
   tone,
   ai = false,
   children
 }: {
   title: string;
-  eyebrow: string;
   tone: "accent" | "success";
   ai?: boolean;
   children: React.ReactNode;
@@ -177,10 +173,9 @@ function KpiSection({
     <section className="accountability-section" aria-label={title}>
       <header>
         <div>
-          <span className="section-eyebrow">{eyebrow}</span>
           <h3>{title}</h3>
         </div>
-        <Badge tone={tone}>Persisted data</Badge>
+        <Badge tone={tone}>{ai ? "AI" : "Team"}</Badge>
       </header>
       <div className={`accountability-grid${ai ? " ai" : ""}`}>{children}</div>
     </section>

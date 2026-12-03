@@ -118,9 +118,7 @@ export function AiCommandCenter({
     <section className="command-center-workspace">
       <header className="command-center-header">
         <div>
-          <span className="section-eyebrow">AI / COMMAND CENTER</span>
-          <h2>Your sales briefing is ready</h2>
-          <p>Grounded recommendations from current workspace activity and ownership state.</p>
+          <h2>AI command center</h2>
         </div>
         <Button onClick={() => void load()}>
           <Sparkles size={16} /> Refresh signals
@@ -243,7 +241,6 @@ export function AiCommandCenter({
       <Card className="command-center-table-card">
         <header>
           <div>
-            <span className="section-eyebrow">PRIORITIZED LEADS</span>
             <h3>Recommended actions</h3>
           </div>
           <Badge>{recommendations.length}</Badge>

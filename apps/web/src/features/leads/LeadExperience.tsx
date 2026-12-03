@@ -19,6 +19,7 @@ import {
 import { Badge, Button, Disclosure, Drawer } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { formatDateTime } from "../../utils/date-time.js";
+import { statusLabel } from "../../utils/status-label.js";
 
 export function leadName(lead: LeadDto): string {
   return `${lead.contact.firstName} ${lead.contact.lastName}`.trim() || lead.company.name;
@@ -124,11 +125,11 @@ export function LeadFactStrip({
   const facts = [
     [
       "Lead status",
-      lead.contact.doNotContact ? "Do not contact" : lead.status.replaceAll("_", " ")
+      lead.contact.doNotContact ? "Do not contact" : statusLabel(lead.status)
     ],
     ["Deal stage", lead.stage.label],
     ["Managed by", ownershipLabel(lead.automationOwnershipState)],
-    ["Priority", leadPriority(tasks) === "NONE" ? "No open task" : leadPriority(tasks)],
+    ["Priority", leadPriority(tasks) === "NONE" ? "No open task" : statusLabel(leadPriority(tasks))],
     ["Score", String(lead.score)]
   ];
   return (
@@ -165,9 +166,10 @@ export function LeadTimeline({ activities }: { activities: ActivityDto[] }): Rea
                 <strong>{activityTitle(activity)}</strong>
                 <span>{actorLabel(activity)}</span>
               </div>
-              <time dateTime={activity.occurredAt}>Recorded {formatDate(activity.occurredAt)}</time>
+              <time dateTime={activity.occurredAt}>{formatDate(activity.occurredAt)}</time>
             </header>
-            <p>{activityDescription(activity)}</p>
+            {activityDescription(activity).trim().toLowerCase() !== activityTitle(activity).trim().toLowerCase()
+              ? <p>{activityDescription(activity)}</p> : null}
             {!ownershipActivityDescription(activity) &&
             activity.summary &&
             activity.description !== activity.summary ? (
@@ -249,11 +251,12 @@ export function LeadTaskList({
             </button>
             <div className="task-content">
               <strong>{task.title}</strong>
-              {task.description ? <p>{task.description}</p> : null}
+              {task.description && task.description.trim().toLowerCase() !== task.title.trim().toLowerCase()
+                ? <p>{task.description}</p> : null}
               <span>
                 {task.assignedToUser
                   ? `${task.assignedToUser.firstName} ${task.assignedToUser.lastName}`
-                  : task.createdByType.replaceAll("_", " ")}
+                  : statusLabel(task.createdByType)}
               </span>
             </div>
             <div className="task-meta">

@@ -70,7 +70,7 @@ function setup(patch: Partial<SalesActionDashboardItemDto> = {}, canEscalate?: b
       <SalesActionDashboard accessToken="token" canEscalate={canEscalate} onOpenLead={vi.fn()} />
     </ToastProvider>
   );
-  return ["Priority actions", "Handoffs & Takeovers"].map((name) =>
+  return ["Handoffs and takeovers"].map((name) =>
     within(screen.getByRole("region", { name }))
   );
 }
@@ -107,7 +107,13 @@ describe("dashboard notification escalation parity", () => {
     expect(within(screen.getByRole("region", { name: "CRM overview" })).getAllByText("Unavailable")).toHaveLength(4);
   });
 
-  it("shows escalation in Priority Actions and Handoffs for managers", () => {
+  it("shows each escalation once in its category for managers", () => {
+    setup({}, true);
+    expect(screen.getAllByText("Review negotiation")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Escalate" })).toHaveLength(1);
+  });
+
+  it("shows escalation in Handoffs for managers", () => {
     for (const section of setup({}, true)) {
       expect(section.getByRole<HTMLButtonElement>("button", { name: "Escalate" }).disabled).toBe(
         false
@@ -156,9 +162,9 @@ describe("dashboard notification escalation parity", () => {
     }
   });
 
-  it("submits from Priority Actions using the notification ID and refreshes the dashboard", async () => {
+  it("submits from Handoffs using the notification ID and refreshes the dashboard", async () => {
     setup({}, true);
-    const priority = within(screen.getByRole("region", { name: "Priority actions" }));
+    const priority = within(screen.getByRole("region", { name: "Handoffs and takeovers" }));
     fireEvent.click(priority.getByRole("button", { name: "Escalate" }));
     const modal = screen.getByRole("dialog", { name: "Escalate notification" });
     fireEvent.change(within(modal).getByLabelText("Reason"), {

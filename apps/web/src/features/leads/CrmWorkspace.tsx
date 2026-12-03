@@ -1,5 +1,6 @@
 import type React from "react";
 import { formatDateTime } from "../../utils/date-time.js";
+import { statusLabel } from "../../utils/status-label.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CONVERSATION_MODES,
@@ -3076,8 +3077,7 @@ function LeadList({
     <div className="phase4a-lead-list">
       <header className="lead-list-heading">
         <div>
-          <p className="eyebrow">CRM / Leads</p>
-          <h2>All Leads</h2>
+          <h2>Leads</h2>
         </div>
         <div className="lead-list-counts" aria-label="Lead counts">
           <span className="active">
@@ -3502,7 +3502,7 @@ function LeadDetail({
         </span>
         <span>
           <small>Last activity</small>
-          <strong>{formatDate(lead.lastActivityAt)}</strong>
+          <time dateTime={lead.lastActivityAt ?? undefined}>{formatDate(lead.lastActivityAt)}</time>
         </span>
         <span>
           <small>Next action</small>
@@ -3812,7 +3812,6 @@ function DetailTabPanel({
     return (
       <div className="tab-panel tab-panel-structured">
         <TabSection
-          eyebrow="Activities"
           title="Latest activity"
           meta={`${String(activities.length)} records`}
         >
@@ -3830,8 +3829,7 @@ function DetailTabPanel({
     return (
       <div className="tab-panel tab-panel-structured">
         <TabSection
-          eyebrow="Tasks"
-          title="Lead work"
+          title="Tasks"
           meta={`${String(taskState.tasks.length)} ${taskState.tasks.length === 1 ? "task" : "tasks"}`}
         >
           <LeadTaskList
@@ -3850,7 +3848,7 @@ function DetailTabPanel({
   if (tab === "Deal") {
     return (
       <div className="tab-panel tab-panel-structured">
-        <TabSection eyebrow="Deal" title="Pipeline context" meta={lead.stage.label}>
+        <TabSection title="Deal details" meta={lead.stage.label}>
           <div className="tab-data-grid">
             <TabData
               label="Estimated value"
@@ -3858,7 +3856,7 @@ function DetailTabPanel({
             />
             <TabData label="Stage" value={lead.stage.label} />
             <TabData label="Probability" value={`${String(lead.stage.probability)}%`} />
-            <TabData label="Status" value={lead.status.replaceAll("_", " ")} />
+            <TabData label="Status" value={statusLabel(lead.status)} />
             <TabData label="Next action" value={nextAction} />
             <TabData label="Next action due" value={formatScheduledDate(nextActionAt)} />
           </div>
@@ -3876,7 +3874,7 @@ function DetailTabPanel({
 
     return (
       <div className="tab-panel tab-panel-structured">
-        <TabSection eyebrow="Overview" title="Operational overview" meta={ownershipState}>
+        <TabSection title="Overview" meta={ownershipState}>
           <div className="tab-data-grid">
             <TabData
               label="Requirement"
@@ -3888,15 +3886,14 @@ function DetailTabPanel({
             <TabData label="Meeting requests" value={meetingState.loading ? "Loading" : meetingState.error ? "Unavailable" : String(meetingState.requests.length)} />
             <TabData label="Lead type" value={lead.leadType ?? "Not set"} />
             <TabData label="Country" value={lead.country ?? "Not set"} />
-            <TabData label="Priority" value={lead.priority ?? "Normal"} />
+            <TabData label="Priority" value={statusLabel(lead.priority ?? "Normal")} />
             <TabData label="Campaign" value={lead.campaign ?? "Not set"} />
-            <TabData label="Preferred channel" value={lead.contact.preferredChannel ?? "Not set"} />
+            <TabData label="Preferred channel" value={statusLabel(lead.contact.preferredChannel ?? "Not set")} />
             <TabData label="Next action due" value={formatScheduledDate(nextActionAt)} />
           </div>
         </TabSection>
         <TabSection
-          eyebrow="Recent activity"
-          title="Latest updates"
+          title="Recent activity"
           meta={`${String(activities.length)} total`}
         >
           {recentActivities.length === 0 ? (
@@ -3911,7 +3908,7 @@ function DetailTabPanel({
 
   return (
     <div className="tab-panel tab-panel-structured">
-      <TabSection eyebrow="Qualification" title="Qualification signals" meta={lead.temperature}>
+      <TabSection title="Qualification" meta={lead.temperature}>
         {qualificationState.error ? <p className="form-error">{qualificationState.error}</p> : null}
         <div className="tab-data-grid">
           <TabData
@@ -3993,12 +3990,10 @@ function DetailTabPanel({
 
 function TabSection({
   children,
-  eyebrow,
   meta,
   title
 }: {
   children: React.ReactNode;
-  eyebrow: string;
   meta?: string;
   title: string;
 }): React.JSX.Element {
@@ -4006,7 +4001,6 @@ function TabSection({
     <section className="tab-section">
       <header className="tab-section-header">
         <div>
-          <p className="eyebrow">{eyebrow}</p>
           <h3>{title}</h3>
         </div>
         {meta ? <StatusBadge tone="neutral">{meta}</StatusBadge> : null}
@@ -4130,15 +4124,10 @@ function LeadBriefingPanel({
       <section className="meeting-editor" aria-label="Lead briefing">
         <header className="proposal-editor-head">
           <div>
-            <p className="eyebrow">AI Insights</p>
-            <h3>Grounded Lead Briefing</h3>
+            <h3>Lead briefing</h3>
           </div>
           <StatusBadge>{briefingState.leadBriefings.length}</StatusBadge>
         </header>
-        <p className="muted">
-          Advisory briefing from persisted lead, qualification, conversation, proposal, meeting and
-          approved-KB evidence only.
-        </p>
         {briefingState.error ? <p className="form-error">{briefingState.error}</p> : null}
       </section>
       {briefingState.loading ? (
@@ -4153,7 +4142,6 @@ function LeadBriefingPanel({
           <div className="ai-insights-actions">{generateAction}</div>
           <div className="ai-insights-empty" role="status">
             <strong>No lead briefing yet</strong>
-            <span>Generate one from real persisted evidence.</span>
           </div>
         </>
       )}
@@ -4426,7 +4414,6 @@ function MeetingPanel({
       <section className="meeting-editor" aria-label="Meeting scheduling">
         <header className="proposal-editor-head">
           <div>
-            <p className="eyebrow">Meetings</p>
             <h3>Schedule meeting</h3>
           </div>
           <StatusBadge>{meetingState.requests.length}</StatusBadge>
@@ -4688,7 +4675,6 @@ function ProposalReviewPanel({
         <section className="proposal-editor" aria-label="Proposal review">
           <header className="proposal-editor-head">
             <div>
-              <p className="eyebrow">Proposal</p>
               <h3>{selectedProposal.title}</h3>
             </div>
             <StatusBadge
@@ -5083,7 +5069,6 @@ function ConversationSimulator({
         <section className="production-outreach-panel" aria-label="Production outreach">
           <header>
             <div>
-              <p className="eyebrow">Follow-up</p>
               <h3>AI follow-up</h3>
             </div>
             {followUpStatus ? (
@@ -5131,7 +5116,6 @@ function ConversationSimulator({
       <section className="production-outreach-panel" aria-label="Production outreach">
         <header>
           <div>
-            <p className="eyebrow">Follow-up</p>
             <h3>AI follow-up</h3>
           </div>
           {followUpStatus ? (
@@ -5140,7 +5124,7 @@ function ConversationSimulator({
             </StatusBadge>
           ) : null}
         </header>
-        <p>{formatFollowUpNextAction(latestFollowUp, stoppedReason)}</p>
+        {!nextAttempt || stoppedReason ? <p>{formatFollowUpNextAction(latestFollowUp, stoppedReason)}</p> : null}
         {!stoppedReason && latestFollowUp?.status === "ATTENTION_REQUIRED" &&
         !reviewDraft &&
         ["FOLLOW_UP_REQUIRES_REVIEW", "AI_AUTOMATION_START_FAILED"].includes(
@@ -5238,7 +5222,6 @@ function ConversationSimulator({
         <section className="human-reply-panel" aria-label="Human reply">
           <header>
             <div>
-              <p className="eyebrow">Human reply</p>
               <h3>{isEmailConversation && reviewDraft ? "Review suggested follow-up" : "Reply to customer"}</h3>
             </div>
             <StatusBadge tone="warm">Handled by you</StatusBadge>

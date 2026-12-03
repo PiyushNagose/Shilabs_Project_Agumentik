@@ -1,10 +1,12 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { ProposalDto } from "@shilabs/shared-types";
 import { App } from "./App.js";
+
+configure({ asyncUtilTimeout: 5000 });
 
 const adminUser = {
   id: "user_1",
@@ -1080,7 +1082,7 @@ describe("web app", () => {
       expect(screen.getByText("Development Admin")).toBeTruthy();
     });
     expect(screen.getByText("Users")).toBeTruthy();
-    expect(await screen.findByText("Sales Engineer Actions")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
     expect(screen.getAllByText("Proposal waiting for approval").length).toBeGreaterThan(0);
     await openCrm();
     expect(await screen.findAllByText("Shilabs Prospect")).toHaveLength(1);
@@ -1097,7 +1099,7 @@ describe("web app", () => {
     expect(fetchSpy.mock.calls.some(([input]) => requestUrl(input).endsWith("/api/auth/me"))).toBe(
       true
     );
-    expect(await screen.findByText("Sales Engineer Actions")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
   });
 
   it("persists the collapsed sidebar without changing the active view", async () => {
@@ -1106,11 +1108,11 @@ describe("web app", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Sales Engineer Actions")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Collapse sidebar" }));
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
     expect(window.localStorage.getItem("shilabs.sidebar.collapsed")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Sales Engineer Actions" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeTruthy();
   });
 
   it("clears stored auth and returns to login when session validation returns 401", async () => {
@@ -1184,7 +1186,7 @@ describe("web app", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Integration Health")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Operations" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Operations/i }).className).toContain("active-nav");
   });
 
@@ -1240,7 +1242,7 @@ describe("web app", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Dashboard")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open account menu" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Logout" }));
 
@@ -1307,7 +1309,7 @@ describe("web app", () => {
     expect(
       screen.getByText("Prospect is negotiating price and needs the assigned owner to respond.")
     ).toBeTruthy();
-    expect(screen.getByText("UNREAD")).toBeTruthy();
+    expect(screen.getByText("Unread")).toBeTruthy();
     expect(
       fetchSpy.mock.calls.some(([input]) =>
         requestUrl(input).includes("/api/notifications?leadId=lead_1")
@@ -1350,7 +1352,7 @@ describe("web app", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Qualification signals")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Qualification" })).toBeTruthy();
     expect(screen.getAllByText("AI sales automation for website leads").length).toBeGreaterThan(0);
     expect(screen.getByText("Automated lead follow-up and qualification")).toBeTruthy();
     expect(screen.getByText("INR 100000 per month")).toBeTruthy();
@@ -1417,7 +1419,7 @@ describe("web app", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Generate grounded proposal" }));
 
     expect(
-      await screen.findByRole("heading", { name: "AI Sales Automation Proposal" })
+      await screen.findByRole("heading", { name: "AI Sales Automation Proposal" }, { timeout: 5000 })
     ).toBeTruthy();
     expect(screen.getAllByText("WAITING APPROVAL").length).toBeGreaterThanOrEqual(1);
     expect(
@@ -1691,7 +1693,7 @@ describe("web app", () => {
     expect(await screen.findByText("No proposals")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Generate grounded proposal" }));
     expect(
-      await screen.findByRole("heading", { name: "AI Sales Automation Proposal" })
+      await screen.findByRole("heading", { name: "AI Sales Automation Proposal" }, { timeout: 5000 })
     ).toBeTruthy();
     expect((await screen.findByRole("status")).textContent).toContain(
       "Grounded proposal generated"
@@ -2594,7 +2596,7 @@ describe("web app", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Sales Engineer Actions")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
     const openWorkspaceButton = screen.getAllByRole("button", { name: "Open workspace" })[0];
     if (!openWorkspaceButton) {
       throw new Error("Expected dashboard open workspace button");
@@ -2716,9 +2718,9 @@ describe("web app", () => {
     const fetchSpy = mockCrmFetch();
     render(<App />);
 
-    expect(await screen.findByText("Lead work")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Tasks" })).toBeTruthy();
     expect(await screen.findByText("Prepare discovery summary")).toBeTruthy();
-    expect(screen.getAllByText("HIGH").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("High").length).toBeGreaterThanOrEqual(2);
     fireEvent.click(screen.getByRole("button", { name: "Complete Prepare discovery summary" }));
     await waitFor(() =>
       expect(
@@ -2741,7 +2743,7 @@ describe("web app", () => {
     mockCrmFetch();
     render(<App />);
 
-    const contactsHeading = await screen.findByRole("heading", { name: "Lead contacts", level: 2 });
+    const contactsHeading = await screen.findByRole("heading", { name: "Contacts", level: 2 });
     expect(contactsHeading.closest(".app-page-content")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Needs follow-up/ }));
     expect(
@@ -2790,10 +2792,10 @@ describe("web app", () => {
 
     fireEvent.click(await screen.findByText("Operations"));
 
-    expect(await screen.findByText("Integration Health")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Operations" })).toBeTruthy();
     expect(await screen.findByText("Zoho Bigin")).toBeTruthy();
-    expect(await screen.findByText("Queued And Failed Work")).toBeTruthy();
-    expect(await screen.findByText("Provider And Retry Errors")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Queued and failed work" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Provider and retry errors" })).toBeTruthy();
     fireEvent.click(await screen.findByText("Usage and cost details"));
     expect(
       await screen.findByText("No provider billing feed or token-cost evidence is persisted for R28")

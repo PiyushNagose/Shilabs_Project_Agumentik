@@ -181,9 +181,7 @@ export function UsersWorkspace({
     <main className="admin-workspace">
       <header className="admin-page-header">
         <div>
-          <span className="section-eyebrow">WORKSPACE / ACCESS</span>
           <h1>Users</h1>
-          <p>Manage who can work in this workspace and what they can access.</p>
         </div>
         {canManageMembers(currentUser) ? (
           <Button variant="primary" onClick={openCreate}>

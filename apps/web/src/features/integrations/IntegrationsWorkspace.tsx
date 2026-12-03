@@ -139,9 +139,7 @@ export function IntegrationsWorkspace({ accessToken }: { accessToken: string }):
       {oauthStatus === "failed" || oauthStatus === "cancelled" ? <p role="alert">Google Calendar reconnect {oauthStatus === "cancelled" ? "was cancelled" : "failed"}. Try reconnecting again.</p> : null}
       <header className="integrations-toolbar">
         <div>
-          <span className="section-eyebrow">SYSTEM / INTEGRATIONS</span>
           <h2>Integrations</h2>
-          <p>Manage provider connections, health, and synchronization for this workspace.</p>
         </div>
         <Button variant="primary" onClick={() => setAddOpen(true)}>
           <Plus size={16} /> Add integration

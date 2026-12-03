@@ -452,9 +452,8 @@ export function LeadContactsWorkspace({
       <div className="records-main">
         <header className="records-heading">
           <div>
-            <span className="records-eyebrow">CRM / Contacts</span>
-            <h2>Lead contacts</h2>
-            <p>{resource.data ? `${String(visibleContacts.length)} authorized records` : resource.loading ? "Loading contacts..." : "Contact count unavailable"}</p>
+            <h2>Contacts</h2>
+            <p>{resource.data ? `${String(visibleContacts.length)} contacts` : resource.loading ? "Loading contacts..." : "Contact count unavailable"}</p>
           </div>
           <Button
             disabled={companies.length === 0}

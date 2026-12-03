@@ -487,7 +487,6 @@ function DealEditor({
     <section className="deal-editor">
       <header>
         <div>
-          <span className="records-eyebrow">DEAL INFO</span>
           <h3>Commercial details</h3>
         </div>
         <Button disabled={busy} onClick={() => void save()} variant="primary">
@@ -708,9 +707,8 @@ export function DealsWorkspace({
     <div className="deals-workspace">
       <section className="deals-toolbar">
         <div>
-          <span className="records-eyebrow">CRM / DEALS</span>
           <h2>Deals</h2>
-          <p>{data ? `${String(data.total)} authorized records` : resource.loading ? "Loading deals..." : "Deal count unavailable"}</p>
+          <p>{data ? `${String(data.total)} deals` : resource.loading ? "Loading deals..." : "Deal count unavailable"}</p>
         </div>
         <div className="deals-actions">
           <div className="deal-view-toggle">

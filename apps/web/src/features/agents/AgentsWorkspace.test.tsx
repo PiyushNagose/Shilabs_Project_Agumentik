@@ -142,7 +142,7 @@ describe("AgentsWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Agent" }));
     expect(onRouteChange).toHaveBeenCalledWith("agent_1", "composer");
-    expect(screen.getByText("Visual behavior")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Agent composer" })).toBeTruthy();
     const palette = screen.getByLabelText("Composer nodes");
     for (const label of [
       "Trigger",

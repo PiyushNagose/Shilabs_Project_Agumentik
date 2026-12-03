@@ -6222,15 +6222,15 @@ button.agent-table-row:hover {
   --type-small: 12px;
   --type-label: 13px;
   --type-body: 14px;
-  --type-title: 16px;
-  --type-section: 20px;
-  --type-hero: 24px;
+  --type-title: 14px;
+  --type-section: 18px;
+  --type-hero: 22px;
   --type-number: 26px;
   --type-display-number: 32px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
-  --weight-bold: 700;
+  --weight-bold: 650;
   --weight-heavy: 800;
 }
 

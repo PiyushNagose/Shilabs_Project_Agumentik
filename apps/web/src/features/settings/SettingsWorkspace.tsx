@@ -104,9 +104,7 @@ export function SettingsWorkspace({
     <main className="admin-workspace">
       <header className="admin-page-header">
         <div>
-          <span className="section-eyebrow">WORKSPACE / PREFERENCES</span>
           <h1>Settings</h1>
-          <p>Update your profile and the shared rules used to prioritize new leads.</p>
         </div>
       </header>
       {error ? (
@@ -118,7 +116,6 @@ export function SettingsWorkspace({
         <div className="admin-section-heading">
           <div>
             <h2>Your profile</h2>
-            <p>These details appear to teammates across the workspace.</p>
           </div>
           <Badge tone="accent">{workspaceRole(currentUser).replaceAll("_", " ")}</Badge>
         </div>

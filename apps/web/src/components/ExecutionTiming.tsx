@@ -6,7 +6,8 @@ export function ExecutionTiming({ run }: { run: ExecutionTimes }): React.JSX.Ele
     <span className="execution-timing" data-label="Timing">
       <strong>{timing.label}</strong>
       {timing.at ? <time dateTime={timing.at}>{formatDateTime(timing.at)}</time> : null}
-      {timing.detail ? <small>{timing.detail}</small> : null}
+      {timing.detail && !["Awaiting execution", "In progress"].includes(timing.detail)
+        ? <small>{timing.detail}</small> : null}
     </span>
   );
 }

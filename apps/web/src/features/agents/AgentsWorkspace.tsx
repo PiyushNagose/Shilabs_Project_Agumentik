@@ -332,9 +332,7 @@ function AgentsList({
     <div className="agents-workspace">
       <section className="agents-toolbar">
         <div>
-          <span className="records-eyebrow">AI / AGENTS</span>
           <h2>Agents</h2>
-          <p>Manage reusable AI capabilities and review business-visible execution outcomes.</p>
         </div>
         {canManage ? (
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
@@ -870,7 +868,6 @@ function AgentEvaluation({
       <Card className="agent-trace-card">
         <header>
           <div>
-            <span className="records-eyebrow">EXECUTION GRAPH</span>
             <h3>{latest?.nextRunAt ? "Next scheduled run" : "Latest governed run"}</h3>
           </div>
           <Badge
@@ -913,7 +910,6 @@ function AgentEvaluation({
       <Card className="agent-evaluation-log">
         <header>
           <div>
-            <span className="records-eyebrow">EVALUATION LOG</span>
             <h3>Run schedule and outcomes</h3>
           </div>
           <Badge>{agent.executions.length}</Badge>

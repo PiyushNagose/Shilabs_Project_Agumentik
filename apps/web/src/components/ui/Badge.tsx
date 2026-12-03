@@ -1,4 +1,5 @@
 import type React from "react";
+import { statusLabel } from "../../utils/status-label.js";
 
 export function Badge({
   children,
@@ -11,7 +12,7 @@ export function Badge({
 }): React.JSX.Element {
   return (
     <span className={`ui-badge ui-badge-${tone}${className ? ` ${className}` : ""}`}>
-      {children}
+      {typeof children === "string" ? statusLabel(children) : children}
     </span>
   );
 }

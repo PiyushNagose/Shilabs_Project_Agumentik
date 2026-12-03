@@ -616,9 +616,7 @@ export function OrdersWorkspace({
     <section className="orders-workspace" aria-label="Order queue">
       <header className="orders-heading">
         <div>
-          <span className="records-eyebrow">Commerce / Operations</span>
-          <h2>Order Queue</h2>
-          <p>Track payment and fulfillment without leaving the CRM.</p>
+          <h2>Orders</h2>
         </div>
         <Button onClick={() => setCreateOpen(true)} variant="primary">
           <Plus size={16} /> New order

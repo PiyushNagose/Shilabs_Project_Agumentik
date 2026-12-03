@@ -224,8 +224,7 @@ export function WorkflowBuilder({
     <section className="agent-composer" aria-label="Workflow builder">
       <header className="composer-toolbar">
         <div>
-          <h3>Workflow Builder</h3>
-          <p>Choose when automation runs, what it does, and when work returns to a person.</p>
+          <h3>Workflow builder</h3>
         </div>
         <div className="composer-toolbar-actions">
           <Badge tone={dirty || hasUnpublishedDraft ? "warning" : "success"}>
@@ -256,7 +255,7 @@ export function WorkflowBuilder({
       ) : null}
       <div className="composer-layout">
         <aside className="composer-palette" aria-label="Workflow nodes">
-          <strong>STEPS</strong>
+          <strong>Steps</strong>
           <p>Add a step to the flow.</p>
           {catalog.map(({ type, label, icon: Icon }) => (
             <button
@@ -270,7 +269,7 @@ export function WorkflowBuilder({
               <Plus size={13} />
             </button>
           ))}
-          <strong>RUNS FOR</strong>
+          <strong>Runs for</strong>
           <label>
             Service
             <input
@@ -769,10 +768,10 @@ function Preview({
     <div className="composer-preview">
       <header>
         <div>
-          <span>PREVIEW</span>
+          <span>Preview</span>
           <h4>Steps that will run</h4>
         </div>
-        <Badge tone="success">SAFE PREVIEW ONLY</Badge>
+        <Badge tone="success">Preview only</Badge>
       </header>
       {preview.steps.map((step) => (
         <article key={step.nodeId}>

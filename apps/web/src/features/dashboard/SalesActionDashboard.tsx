@@ -1,6 +1,6 @@
 import type React from "react";
 import { formatDateTime } from "../../utils/date-time.js";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { SalesActionDashboardDto, SalesActionDashboardItemDto } from "@shilabs/shared-types";
 import { Icon } from "../../components/Icon.js";
 import { StateBlock } from "../../components/StateBlock.js";
@@ -21,7 +21,6 @@ import {
 } from "./NotificationEscalationControl.js";
 
 const DASHBOARD_SECTION_PREVIEW_LIMIT = 5;
-const PRIORITY_ACTION_PREVIEW_LIMIT = 5;
 type DashboardExpandableSection = "approvals" | "handoffs" | "failures" | "meetings";
 
 interface DashboardItemGroup {
@@ -377,10 +376,6 @@ export function SalesActionDashboard({
   };
 
   const totalItems = dashboard?.summary.totalActionItems ?? 0;
-  const topItems = useMemo(
-    () => dashboard?.actionItems.slice(0, PRIORITY_ACTION_PREVIEW_LIMIT) ?? [],
-    [dashboard]
-  );
 
   if (loading && !dashboard) {
     return (
@@ -416,18 +411,21 @@ export function SalesActionDashboard({
       ) : null}
       <header className="dashboard-hero">
         <div>
-          <p className="eyebrow">Action Dashboard</p>
-          <h2>Sales Engineer Actions</h2>
-          <p>Your CRM records and work that needs attention.</p>
+          <h2>Dashboard</h2>
           {lastUpdatedAt ? (
             <small className="dashboard-updated" aria-live="polite">
               Updated {formatDate(lastUpdatedAt)}
             </small>
           ) : null}
         </div>
+        <div className="dashboard-header-actions">
+        <Button size="sm" onClick={() => void loadDashboard()}>
+          <Icon name="refresh" size={15} /> Refresh
+        </Button>
         <div className="dashboard-total" aria-label="Total action items">
           <strong>{totalItems}</strong>
           <span>open items</span>
+        </div>
         </div>
       </header>
 
@@ -464,68 +462,14 @@ export function SalesActionDashboard({
         </div>
       </section>
 
-      <section className="dashboard-section dashboard-priority" aria-label="Priority actions">
-        <header>
-          <h3>Priority Actions</h3>
-          <button onClick={() => void loadDashboard()} type="button">
-            <Icon name="refresh" size={15} />
-            Refresh
-          </button>
-        </header>
-        {topItems.length === 0 ? (
-          <StateBlock title="No immediate action" detail="No persisted action items are open." />
-        ) : (
-          <div className="dashboard-card-list dashboard-card-list-compact">
-            {topItems.map((item) => (
-              <article className="dashboard-action-card" key={item.id}>
-                <div className="dashboard-action-main">
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>{leadLabel(item)}</span>
-                  </div>
-                  <div className="dashboard-card-badges">
-                    <StatusBadge tone={statusTone(item.severity)}>
-                      {dashboardStatusLabel(item.status)}
-                    </StatusBadge>
-                    <NotificationDeliveryState state={item.notificationDeliveryState} />
-                  </div>
-                </div>
-                <footer>
-                  <span>Updated {formatDate(item.occurredAt)}</span>
-                  <div className="dashboard-card-actions">
-                    {renderEscalation(item)}
-                    {item.leadId ? (
-                      <Button size="sm" onClick={() => openDashboardItem(item, onOpenLead)} type="button">
-                        <Icon name="briefcase" size={15} />
-                        Open workspace
-                      </Button>
-                    ) : null}
-                    {notificationIdFromItem(item) ? (
-                      <Button size="sm" onClick={() => void acknowledgeDashboardItem(item)} type="button">
-                        <Icon name="check" size={15} />
-                        Acknowledge
-                      </Button>
-                    ) : null}
-                    {isDomainEventItem(item) ? (
-                      <Button size="sm" onClick={() => void retryDashboardItem(item)} type="button">
-                        <Icon name="refresh" size={15} />
-                        Retry
-                      </Button>
-                    ) : null}
-                  </div>
-                </footer>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      {totalItems === 0 ? <StateBlock title="No immediate action" /> : null}
 
       <div className="dashboard-grid">
         <DashboardSection
           emptyDetail="No proposal is currently waiting for human approval."
           expanded={expandedSections.has("approvals")}
           items={dashboard.pendingProposalApprovals}
-          title="Proposal Approvals"
+          title="Proposal approvals"
           onOpenLead={onOpenLead}
           onAcknowledge={acknowledgeDashboardItem}
           onRetry={retryDashboardItem}
@@ -536,7 +480,7 @@ export function SalesActionDashboard({
           renderEscalation={renderEscalation}
           expanded={expandedSections.has("handoffs")}
           items={dashboard.negotiationAndTakeoverAlerts}
-          title="Handoffs & Takeovers"
+          title="Handoffs and takeovers"
           onOpenLead={onOpenLead}
           onAcknowledge={acknowledgeDashboardItem}
           onRetry={retryDashboardItem}
@@ -547,7 +491,7 @@ export function SalesActionDashboard({
           expanded={expandedSections.has("failures")}
           groupRepeated
           items={dashboard.failuresRequiringAttention}
-          title="Failures Requiring Attention"
+          title="Failures needing attention"
           onOpenLead={onOpenLead}
           onAcknowledge={acknowledgeDashboardItem}
           onRetry={retryDashboardItem}
@@ -559,7 +503,7 @@ export function SalesActionDashboard({
           aria-label="Appointments and meetings"
         >
           <header>
-            <h3>Appointments & Meetings</h3>
+            <h3>Meetings</h3>
             <StatusBadge>{dashboard.meetings.items.length}</StatusBadge>
           </header>
           {dashboard.meetings.items.length === 0 ? (

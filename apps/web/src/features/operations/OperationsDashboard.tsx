@@ -333,9 +333,7 @@ export function OperationsDashboard({
       ) : null}
       <header className="dashboard-hero operations-hero">
         <div>
-          <p className="eyebrow">Operations</p>
-          <h2>Integration Health</h2>
-          <p>Provider status, job state, sync issues and real usage evidence.</p>
+          <h2>Operations</h2>
           {lastUpdatedAt ? (
             <small className="dashboard-updated" aria-live="polite">
               Updated {formatDate(lastUpdatedAt)}
@@ -385,7 +383,7 @@ export function OperationsDashboard({
 
       <section className="dashboard-section">
         <header>
-          <h3>Provider Health</h3>
+          <h3>Provider health</h3>
           <button onClick={() => void loadDashboard()} type="button">
             <Icon name="refresh" size={15} />
             Refresh
@@ -402,7 +400,7 @@ export function OperationsDashboard({
 
       <section className="dashboard-section">
         <header>
-          <h3>Queued And Failed Work</h3>
+          <h3>Queued and failed work</h3>
           <StatusBadge>{dashboard.work.recentProblemItems.length}</StatusBadge>
         </header>
         {dashboard.work.recentProblemItems.length === 0 ? (
@@ -450,7 +448,7 @@ export function OperationsDashboard({
 
       <section className="dashboard-section">
         <header>
-          <h3>Provider And Retry Errors</h3>
+          <h3>Provider and retry errors</h3>
           <StatusBadge>{dashboard.providerErrors.length}</StatusBadge>
         </header>
         {dashboard.providerErrors.length === 0 ? (

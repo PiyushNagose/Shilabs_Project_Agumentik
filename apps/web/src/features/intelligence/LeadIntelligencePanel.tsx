@@ -238,11 +238,7 @@ export function LeadIntelligencePanel({
     <section className="lead-intelligence-section" aria-label="Lead intelligence">
       <header className="lead-intelligence-header">
         <div>
-          <span className="section-eyebrow">LEAD MEMORY</span>
           <h3>Client intelligence</h3>
-          <p>
-            Grounded context from communication, activity, commercial history and indexed documents.
-          </p>
         </div>
         <div>
           <Button
@@ -269,7 +265,7 @@ export function LeadIntelligencePanel({
             <BrainCircuit size={18} />
             <Badge>{data.healthScore} health</Badge>
           </header>
-          <h4>{data.summary ?? "Context is still being established"}</h4>
+          <p className="lead-memory-summary">{data.summary ?? "Context is still being established"}</p>
           <dl>
             <div>
               <dt>Primary need</dt>
@@ -286,7 +282,7 @@ export function LeadIntelligencePanel({
           </dl>
           {data.evidence.length > 0 ? (
             <section className="lead-grounded-facts" aria-label="Grounded facts">
-              <span className="section-eyebrow">GROUNDED FACTS</span>
+              <span className="section-eyebrow">Supporting facts</span>
               <ul>
                 {data.evidence.slice(0, 4).map((item, index) => (
                   <li key={`${item.sourceType}-${item.sourceId}-${String(index)}`}>
@@ -311,11 +307,11 @@ export function LeadIntelligencePanel({
               {decision?.decision.replaceAll("_", " ") ?? "NOT ASSESSED"}
             </Badge>
           </header>
-          <h4>
+          <p className="lead-recommendation-summary">
             {decision
               ? readableDecisionReason(decision.reason)
               : "Run a recommendation against current grounded context."}
-          </h4>
+          </p>
           <p>{decision?.nextObjective ?? data.nextObjective}</p>
           {decision?.guardrailCode ? (
             <small>
@@ -327,7 +323,6 @@ export function LeadIntelligencePanel({
       <Card className="lead-control-card">
         <header>
           <div>
-            <span className="section-eyebrow">AI CONTROLS</span>
             <h4>Follow-up policy</h4>
           </div>
           <Badge tone={data.humanInterventionRequired ? "danger" : "neutral"}>
@@ -432,8 +427,7 @@ export function LeadIntelligencePanel({
       <Card className="lead-evidence-card">
         <header>
           <div>
-            <span className="section-eyebrow">DOCUMENT INTELLIGENCE</span>
-            <h4>Grounded sources</h4>
+            <h4>Documents</h4>
           </div>
           {canManage ? (
             <Button size="sm" onClick={() => setDocumentOpen(true)}>
@@ -483,7 +477,7 @@ export function LeadIntelligencePanel({
       {data.objections.length || data.commitments.length ? (
         <div className="lead-signal-grid">
           <Card>
-            <span className="section-eyebrow">OBJECTIONS</span>
+            <span className="section-eyebrow">Objections</span>
             {data.objections.length ? (
               data.objections.map((item) => <p key={item}>{item}</p>)
             ) : (
@@ -491,7 +485,7 @@ export function LeadIntelligencePanel({
             )}
           </Card>
           <Card>
-            <span className="section-eyebrow">COMMITMENTS</span>
+            <span className="section-eyebrow">Commitments</span>
             {data.commitments.length ? (
               data.commitments.map((item) => <p key={item}>{item}</p>)
             ) : (
