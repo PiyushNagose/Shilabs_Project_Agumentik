@@ -752,6 +752,12 @@ function requestUrl(input: RequestInfo | URL): string {
 
 function crmFetch(input: RequestInfo | URL): Promise<Response> {
   const url = requestUrl(input);
+  if (url.includes("/api/email/inbound/review?")) {
+    return Promise.resolve(jsonResponse({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0, receivingAddresses: [] }));
+  }
+  if (url.includes("/api/messaging/inbound/review?")) {
+    return Promise.resolve(jsonResponse({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0, receivingNumbers: [] }));
+  }
 
   if (url.endsWith("/api/auth/me")) {
     return Promise.resolve(jsonResponse(adminUser));
@@ -1017,9 +1023,9 @@ describe("web app", () => {
     await waitFor(() => expect(filtered).toBe(true));
     finishStages(jsonResponse([newStage, qualifiedStage]));
     await waitFor(() => expect(screen.queryByText("Loading CRM")).toBeNull());
-    expect(
-      await within(screen.getByRole("table", { name: "Leads list" })).findByText("Filtered company")
-    ).toBeTruthy();
+    await waitFor(() => {
+      expect(within(screen.getByRole("table", { name: "Leads list" })).getByText("Filtered company")).toBeTruthy();
+    });
     expect(screen.getByRole("table", { name: "Leads list" })).toBeTruthy();
   });
 
@@ -2785,12 +2791,12 @@ describe("web app", () => {
     fireEvent.click(await screen.findByText("Operations"));
 
     expect(await screen.findByText("Integration Health")).toBeTruthy();
-    expect(screen.getByText("Zoho Bigin")).toBeTruthy();
-    expect(screen.getByText("Queued And Failed Work")).toBeTruthy();
-    expect(screen.getByText("Provider And Retry Errors")).toBeTruthy();
-    expect(screen.getByText("Usage And Cost Evidence")).toBeTruthy();
+    expect(await screen.findByText("Zoho Bigin")).toBeTruthy();
+    expect(await screen.findByText("Queued And Failed Work")).toBeTruthy();
+    expect(await screen.findByText("Provider And Retry Errors")).toBeTruthy();
+    expect(await screen.findByText("Usage And Cost Evidence")).toBeTruthy();
     expect(
-      screen.getByText("No provider billing feed or token-cost evidence is persisted for R28")
+      await screen.findByText("No provider billing feed or token-cost evidence is persisted for R28")
     ).toBeTruthy();
     expect(
       fetchSpy.mock.calls.some(([input]) => requestUrl(input).endsWith("/api/operations/dashboard"))
