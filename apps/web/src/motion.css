@@ -59,9 +59,6 @@
 .ui-drawer {
   animation: drawerReveal var(--motion-enter) var(--motion-ease);
 }
-.ui-overlay-body {
-  animation: contentReveal var(--motion-reveal) var(--motion-ease) 100ms backwards;
-}
 .ui-overlay-footer {
   animation: contentReveal var(--motion-reveal) var(--motion-ease) 160ms backwards;
 }

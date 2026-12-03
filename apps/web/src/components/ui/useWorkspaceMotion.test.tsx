@@ -113,6 +113,31 @@ describe("workspace content motion", () => {
     expect(cancel).toHaveBeenCalled();
   });
 
+  it("reveals portal details loaded after a drawer has already opened", async () => {
+    function DrawerContent({ loaded = false }) {
+      const ref = useWorkspaceMotion("drawer");
+      return (
+        <div className="ui-overlay-body" ref={ref}>
+          {loaded ? (
+            <div className="company-drawer">
+              <header>Company</header>
+              <dl>Details</dl>
+            </div>
+          ) : (
+            <div className="state-block">Loading</div>
+          )}
+        </div>
+      );
+    }
+    const { rerender } = render(<DrawerContent />);
+    expect(animate).not.toHaveBeenCalled();
+    await act(async () => {
+      rerender(<DrawerContent loaded />);
+      await Promise.resolve();
+    });
+    expect(animate).toHaveBeenCalledTimes(2);
+  });
+
   it("replays an explicit view switch without replaying unrelated sections", async () => {
     const { rerender } = render(<Workspace />);
     animate.mockClear();

@@ -12,6 +12,10 @@ const groups = [
   ".agent-detail-grid",
   ".agent-evaluation-workspace",
   ".agent-detail-kpis",
+  ".company-drawer",
+  ".lead-quick-view",
+  ".deal-quick-view",
+  ".order-detail",
   ".tab-panel"
 ];
 
@@ -34,6 +38,7 @@ const surfaces = [
   ".tab-panel",
   '[role="tabpanel"]',
   "[data-motion-key]",
+  ".ui-overlay-body > *",
   ...groups.map((group) => `${group} > *`)
 ].join(",");
 

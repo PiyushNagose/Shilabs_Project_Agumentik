@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "./Button.js";
+import { useWorkspaceMotion } from "./useWorkspaceMotion.js";
 
 interface OverlayProps {
   open: boolean;
@@ -20,6 +21,7 @@ function OverlayFrame({
   children,
   footer
 }: OverlayProps & { kind: "modal" | "drawer" }): React.JSX.Element | null {
+  const contentRef = useWorkspaceMotion(open ? kind : "closed");
   useEffect(() => {
     if (!open) return undefined;
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -51,7 +53,9 @@ function OverlayFrame({
             <X size={18} />
           </Button>
         </header>
-        <div className="ui-overlay-body">{children}</div>
+        <div className="ui-overlay-body" ref={contentRef}>
+          {children}
+        </div>
         {footer ? <footer className="ui-overlay-footer">{footer}</footer> : null}
       </section>
     </div>,
