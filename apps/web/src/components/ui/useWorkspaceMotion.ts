@@ -1,4 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+
+// These are layout groups, not individual records or table rows.
+const groups = [
+  ".workspace-grid",
+  ".workspace-panel",
+  ".phase4a-lead-list",
+  ".records-main",
+  ".lead-detail",
+  ".ui-page-layout",
+  ".dashboard-grid",
+  ".agent-detail-grid",
+  ".agent-evaluation-workspace",
+  ".agent-detail-kpis",
+  ".tab-panel"
+];
 
 const surfaces = [
   ".ui-page-layout > *",
@@ -17,42 +32,62 @@ const surfaces = [
   ".workspace-main > *",
   ".lead-detail > *",
   ".tab-panel",
-  '[role="tabpanel"]'
+  '[role="tabpanel"]',
+  "[data-motion-key]",
+  ...groups.map((group) => `${group} > *`)
 ].join(",");
+
+const immediate =
+  "nav, .detail-tabs, .workspace-rail, .state-block, .refresh-error, .notification-alerts, [role='alert'], [role='status']";
+const tabContent = ".tab-panel, .agent-detail > :not(header, nav, .agent-detail-kpis)";
 
 // Observe mounted surfaces only; changes to existing records must not replay the entrance.
 export function useWorkspaceMotion(navigationKey: string) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const seen = useRef(new WeakSet<Element>());
+  const previousNavigation = useRef(navigationKey);
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root || typeof root.animate !== "function") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const styles = getComputedStyle(root);
-    const duration = parseFloat(styles.getPropertyValue("--motion-reveal")) || 700;
-    const stagger = parseFloat(styles.getPropertyValue("--motion-stagger")) || 120;
-    const staggerLimit = parseFloat(styles.getPropertyValue("--motion-stagger-limit")) || 480;
-    const distance = styles.getPropertyValue("--motion-distance").trim() || "18px";
-    const easing = styles.getPropertyValue("--motion-ease").trim() || "cubic-bezier(0.22, 0.61, 0.36, 1)";
-    const seen = new WeakSet<Element>();
-    const running = new Set<Animation>();
-    let frame = 0;
+    const duration = parseFloat(styles.getPropertyValue("--motion-reveal")) || 1000;
+    const stagger = parseFloat(styles.getPropertyValue("--motion-stagger")) || 140;
+    const staggerLimit = parseFloat(styles.getPropertyValue("--motion-stagger-limit")) || 420;
+    const distance = styles.getPropertyValue("--motion-distance").trim() || "14px";
+    const easing =
+      styles.getPropertyValue("--motion-ease").trim() || "cubic-bezier(0.22, 0.61, 0.36, 1)";
+    const running = new Map<Element, Animation>();
+    const navigationChanged = previousNavigation.current !== navigationKey;
+    // React Strict Mode repeats setup for the same navigation after cancelling it.
+    if (!navigationChanged) seen.current = new WeakSet<Element>();
+    previousNavigation.current = navigationKey;
 
-    const reveal = (): void => {
-      frame = 0;
-      if (preference.matches) return;
+    const reveal = (replay?: Element): void => {
       const candidates = Array.from(root.querySelectorAll<HTMLElement>(surfaces));
-      const fresh = candidates.filter((element) => !seen.has(element));
-      for (const element of fresh) seen.add(element);
-      const topLevel = fresh.filter(
-        (element) => !fresh.some((parent) => parent !== element && parent.contains(element))
+      const fresh = candidates.filter(
+        (element) => !seen.current.has(element) || element === replay || replay?.contains(element)
+      );
+      for (const element of fresh) seen.current.add(element);
+      if (preference.matches) return;
+      const sections = fresh.filter(
+        (element) => !element.matches(groups.join(",")) || !element.querySelector(surfaces)
+      );
+      const topLevel = sections.filter(
+        (element) => !sections.some((parent) => parent !== element && parent.contains(element))
       );
       let index = 0;
       for (const element of topLevel) {
         if (
-          element.matches("nav, .state-block, .refresh-error, [role='alert']") ||
-          !element.getClientRects().length
+          element.matches(immediate) ||
+          element.closest("[hidden], [inert], [aria-hidden='true']") ||
+          !element.getClientRects().length ||
+          Array.from(running.keys()).some(
+            (parent) => parent !== element && parent.contains(element)
+          )
         )
           continue;
+        running.get(element)?.cancel();
         const animation = element.animate(
           [
             { opacity: 0, translate: `0 ${distance}` },
@@ -65,34 +100,41 @@ export function useWorkspaceMotion(navigationKey: string) {
             fill: "backwards"
           }
         );
-        running.add(animation);
-        void animation.finished.then(
-          () => running.delete(animation),
-          () => running.delete(animation)
-        );
+        running.set(element, animation);
+        const finished = (): void => {
+          if (running.get(element) === animation) running.delete(element);
+        };
+        void animation.finished.then(finished, finished);
       }
     };
     const observer = new MutationObserver((records) => {
-      if (
-        records.some((record) =>
-          Array.from(record.addedNodes).some((node) => node instanceof HTMLElement)
-        ) &&
-        !frame
-      ) {
-        frame = requestAnimationFrame(reveal);
+      for (const record of records) {
+        if (record.type === "attributes") reveal(record.target as Element);
       }
+      // Start before the next paint so asynchronously loaded content cannot flash first.
+      if (records.some((record) => record.addedNodes.length)) reveal();
     });
     const stop = (): void => {
-      if (preference.matches) for (const animation of running) animation.cancel();
+      if (preference.matches) for (const animation of running.values()) animation.cancel();
     };
+    if (navigationChanged) {
+      for (const element of root.querySelectorAll(tabContent)) {
+        seen.current.delete(element);
+        for (const child of element.querySelectorAll(surfaces)) seen.current.delete(child);
+      }
+    }
     reveal();
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-motion-key"]
+    });
     preference.addEventListener("change", stop);
     return () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
       preference.removeEventListener("change", stop);
-      for (const animation of running) animation.cancel();
+      for (const animation of running.values()) animation.cancel();
     };
   }, [navigationKey]);
   return ref;

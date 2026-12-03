@@ -386,19 +386,19 @@
 }
 
 @supports (interpolate-size: allow-keywords) {
-  .ui-disclosure {
+  :is(.ui-disclosure, .app-shell details) {
     interpolate-size: allow-keywords;
   }
-  .ui-disclosure::details-content {
+  :is(.ui-disclosure, .app-shell details)::details-content {
     height: 0;
     overflow: clip;
     opacity: 0;
     transition:
-      height 460ms var(--navigation-ease),
-      opacity 240ms ease,
-      content-visibility 460ms allow-discrete;
+      height var(--motion-expand) var(--motion-ease),
+      opacity var(--motion-expand) var(--motion-ease),
+      content-visibility var(--motion-expand) allow-discrete;
   }
-  .ui-disclosure[open]::details-content {
+  :is(.ui-disclosure, .app-shell details)[open]::details-content {
     height: auto;
     opacity: 1;
   }
@@ -833,7 +833,8 @@
   .sidebar-collapse > span,
   .app-sidebar-nav a > span,
   .disclosure-chevron,
-  .ui-disclosure::details-content {
+  .ui-disclosure::details-content,
+  .app-shell details::details-content {
     transition: none;
     animation: none;
   }

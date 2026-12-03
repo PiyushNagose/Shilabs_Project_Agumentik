@@ -1,10 +1,22 @@
 :root {
-  --motion-enter: 500ms;
-  --motion-reveal: 700ms;
-  --motion-stagger: 120ms;
-  --motion-stagger-limit: 480ms;
-  --motion-distance: 18px;
+  --motion-enter: 800ms;
+  --motion-reveal: 1000ms;
+  --motion-stagger: 140ms;
+  --motion-stagger-limit: 420ms;
+  --motion-distance: 14px;
   --motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --motion-expand: 700ms;
+}
+
+@keyframes contentReveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-distance);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 
 @keyframes overlayReveal {
@@ -20,12 +32,10 @@
   from {
     opacity: 0;
     translate: 0 12px;
-    scale: 0.985;
   }
   to {
     opacity: 1;
     translate: 0 0;
-    scale: 1;
   }
 }
 
@@ -41,7 +51,7 @@
 }
 
 .ui-overlay {
-  animation: overlayReveal 180ms var(--motion-ease);
+  animation: overlayReveal 320ms ease-out;
 }
 .ui-modal {
   animation: modalReveal var(--motion-enter) var(--motion-ease);
@@ -49,8 +59,28 @@
 .ui-drawer {
   animation: drawerReveal var(--motion-enter) var(--motion-ease);
 }
+.ui-overlay-body {
+  animation: contentReveal var(--motion-reveal) var(--motion-ease) 100ms backwards;
+}
+.ui-overlay-footer {
+  animation: contentReveal var(--motion-reveal) var(--motion-ease) 160ms backwards;
+}
+.ui-content-reveal {
+  animation: contentReveal var(--motion-reveal) var(--motion-ease) backwards;
+}
+.themed-select-menu,
+.profile-popup {
+  animation: contentReveal 320ms var(--motion-ease) backwards;
+  --motion-distance: 6px;
+}
 
-.tab-panel {
+.tab-panel,
+.workspace-panel,
+.lead-detail,
+.lead-row,
+.lead-filters,
+.detail-controls,
+.detail-metrics {
   animation: none;
 }
 
@@ -73,7 +103,12 @@
 @media (prefers-reduced-motion: reduce) {
   .ui-overlay,
   .ui-modal,
-  .ui-drawer {
+  .ui-drawer,
+  .ui-overlay-body,
+  .ui-overlay-footer,
+  .ui-content-reveal,
+  .themed-select-menu,
+  .profile-popup {
     animation: none;
   }
 }

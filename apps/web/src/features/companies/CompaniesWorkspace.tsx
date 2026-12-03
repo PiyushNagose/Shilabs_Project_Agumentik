@@ -423,7 +423,7 @@ export function CompaniesWorkspace({
         ) : null}
 
         {visibleCompanies.length > 0 ? (
-          <div className={`company-collection ${mode}`}>
+          <div className={`company-collection ${mode}`} data-motion-key={mode}>
             {visibleCompanies.map((company) => {
               const contacts = data.contacts.filter((contact) => contact.companyId === company.id);
               const leads = data.leads.filter((lead) => lead.companyId === company.id);

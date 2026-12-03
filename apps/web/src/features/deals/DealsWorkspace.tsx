@@ -130,7 +130,7 @@ function DealRelations({
           </button>
         ))}
       </nav>
-      <div className="deal-related-body">
+      <div className="deal-related-body ui-content-reveal" key={tab}>
         {tab === "activity" ? <LeadTimeline activities={data.activities} /> : null}
         {tab === "tasks" ? (
           data.tasks.length ? (
