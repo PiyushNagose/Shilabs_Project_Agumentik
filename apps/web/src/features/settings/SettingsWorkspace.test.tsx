@@ -104,6 +104,7 @@ describe("SettingsWorkspace", () => {
     );
     await waitFor(() => expect(onUserUpdated).toHaveBeenCalled());
 
+    fireEvent.click(screen.getByText("Lead prioritization"));
     fireEvent.change(screen.getByLabelText("Warm lead threshold"), { target: { value: "40" } });
     fireEvent.click(screen.getByRole("button", { name: "Save scoring rules" }));
     await waitFor(() =>

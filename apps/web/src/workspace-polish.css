@@ -1,0 +1,640 @@
+:root {
+  --glass-panel: rgba(255, 255, 255, 0.9);
+  --glass-floating: rgba(255, 255, 255, 0.86);
+  --action-border: #cdd6e3;
+  --navigation-duration: 620ms;
+  --navigation-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Primary commands, supporting commands, and quiet commands share stable geometry. */
+.ui-button,
+.dashboard-card-actions > button:not(.ui-button),
+.dashboard-section-more button,
+.workspace-sync-button,
+.notification-actions button {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  box-shadow: none;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.ui-button-secondary,
+.ui-button-ghost:not(.ui-button-icon),
+.dashboard-card-actions > button:not(.ui-button),
+.dashboard-section-more button,
+.notification-actions button,
+.workspace-sync-button {
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--action-border);
+}
+
+.ui-button-ghost:not(.ui-button-icon) {
+  border-color: var(--border-subtle);
+  background: rgba(248, 250, 252, 0.75);
+}
+
+.ui-button-secondary:hover:not(:disabled),
+.ui-button-ghost:hover:not(:disabled),
+.dashboard-card-actions > button:not(.ui-button):hover:not(:disabled),
+.dashboard-section-more button:hover:not(:disabled),
+.notification-actions button:hover:not(:disabled),
+.workspace-sync-button:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: #edf2f8;
+  border-color: #b8c6d8;
+  box-shadow: none;
+  transform: none;
+}
+
+.ui-button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.ui-button-primary:not(.ui-button-icon) {
+  min-inline-size: 148px;
+}
+
+.ui-button-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.ui-button > svg,
+.button-motion-icon {
+  flex: 0 0 auto;
+}
+
+.ui-button-feedback {
+  min-inline-size: 148px;
+  overflow: hidden;
+}
+
+.button-label-stack {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  text-align: center;
+}
+
+.button-label-default {
+  grid-area: 1 / 1;
+  transition:
+    opacity 180ms ease,
+    transform 240ms ease;
+}
+
+.button-label-hover {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  white-space: nowrap;
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 180ms ease,
+    transform 240ms ease;
+}
+
+.button-motion-icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+
+.button-motion-icon > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.button-motion-icon > span:last-child {
+  opacity: 0;
+}
+
+@keyframes actionIconFirst {
+  0%,
+  12%,
+  88%,
+  100% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  32%,
+  68% {
+    opacity: 0;
+    transform: translate(6px, -6px);
+  }
+  72% {
+    opacity: 0;
+    transform: translate(-5px, 5px);
+  }
+}
+
+@keyframes actionIconNext {
+  0%,
+  12%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: translate(-5px, 5px);
+  }
+  32%,
+  68% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  82% {
+    opacity: 0;
+    transform: translate(6px, -6px);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ui-button-feedback:hover .button-label-default {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  .ui-button-feedback:hover .button-label-hover {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .ui-button-feedback:hover .button-motion-icon > span:first-child {
+    animation: actionIconFirst 2.4s ease-in-out infinite;
+  }
+  .ui-button-feedback:hover .button-motion-icon > span:last-child {
+    animation: actionIconNext 2.4s ease-in-out infinite;
+  }
+}
+
+/* Glass belongs on layers that float above the working canvas. */
+.ui-overlay {
+  background: rgba(27, 38, 55, 0.25);
+  backdrop-filter: blur(4px);
+}
+.ui-modal,
+.ui-drawer,
+.profile-popup,
+.themed-select-menu {
+  background: var(--glass-panel);
+  backdrop-filter: blur(20px) saturate(115%);
+  -webkit-backdrop-filter: blur(20px) saturate(115%);
+  border-color: rgba(205, 215, 230, 0.8);
+}
+.ui-modal,
+.ui-drawer {
+  overflow: hidden;
+}
+
+.ui-overlay-header,
+.ui-overlay-footer,
+.app-mobile-header {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.ui-overlay-body {
+  background: transparent;
+}
+.ui-modal :is(input, textarea, .themed-select-trigger),
+.ui-drawer :is(input, textarea, .themed-select-trigger) {
+  background-color: rgba(255, 255, 255, 0.82);
+}
+.app-sidebar {
+  background: var(--glass-panel);
+  backdrop-filter: blur(18px);
+}
+.sidebar-footer {
+  background: transparent;
+}
+.phase4a-workspace .lead-profile > .detail-tabs,
+.agent-detail > .agent-tabs,
+.composer-toolbar {
+  background: var(--glass-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Navigation follows the sales journey, then automation, then workspace controls. */
+.app-shell {
+  transition: grid-template-columns var(--navigation-duration) var(--navigation-ease);
+}
+.app-sidebar {
+  transition:
+    width var(--navigation-duration) var(--navigation-ease),
+    transform var(--navigation-duration) var(--navigation-ease);
+}
+.app-sidebar-nav {
+  gap: 6px;
+  padding-block: 10px;
+}
+.sidebar-nav-group {
+  min-width: 0;
+}
+.sidebar-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+.sidebar-group-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.sidebar-group-toggle > span {
+  flex: 1;
+}
+.sidebar-group-chevron {
+  transition: rotate 480ms var(--navigation-ease);
+  rotate: -90deg;
+}
+.is-open > .sidebar-group-toggle .sidebar-group-chevron {
+  rotate: 0deg;
+}
+.sidebar-group-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 520ms var(--navigation-ease),
+    opacity 300ms ease,
+    visibility 520ms;
+}
+.is-open > .sidebar-group-reveal {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.sidebar-group-links {
+  display: grid;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+}
+.app-sidebar-nav a {
+  min-height: 38px;
+}
+.app-sidebar-nav a > svg {
+  flex: 0 0 18px;
+}
+.app-sidebar-nav a > span {
+  white-space: nowrap;
+  overflow: hidden;
+}
+.app-sidebar-nav a.active-nav {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Related detail stays available without competing with the next action. */
+.ui-disclosure {
+  min-width: 0;
+  border-block: 1px solid var(--border-subtle);
+  background: transparent;
+}
+.ui-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 12px 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.ui-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.ui-disclosure > summary > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.ui-disclosure > summary:hover {
+  color: var(--text-primary);
+}
+.disclosure-chevron {
+  flex-shrink: 0;
+  transition: rotate 360ms ease;
+}
+.ui-disclosure[open] > summary .disclosure-chevron {
+  rotate: 180deg;
+}
+.disclosure-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ui-disclosure-content {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 18px;
+  min-width: 0;
+}
+.ui-disclosure-content > p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.ui-disclosure-content > .ui-card {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+.lead-create-additional {
+  grid-column: 1 / -1;
+}
+.lead-create-additional .lead-create-form-grid {
+  padding: 0;
+}
+.admin-settings-section.ui-disclosure {
+  padding: 0;
+}
+.admin-settings-section.ui-disclosure > .ui-disclosure-content {
+  padding: 8px 0 24px;
+}
+.lead-timeline .ui-disclosure {
+  border-bottom: 0;
+}
+.lead-timeline .ui-disclosure > summary {
+  min-height: 32px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.agent-detail-grid > .ui-disclosure {
+  align-self: start;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  .ui-disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .ui-disclosure::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height 460ms var(--navigation-ease),
+      opacity 240ms ease,
+      content-visibility 460ms allow-discrete;
+  }
+  .ui-disclosure[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+/* Consistent information rhythm on all record, settings, and automation screens. */
+.app-shell :is(h1, h2, h3, h4),
+.ui-overlay-header h2 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.app-shell :is(p, dd, .dashboard-action-main strong, .timeline-heading strong),
+.ui-overlay :is(p, label) {
+  text-wrap: pretty;
+}
+.app-shell
+  :is(.dashboard-action-main, .admin-section-heading, .records-heading, .agent-detail-header) {
+  gap: 16px;
+}
+.dashboard-card-actions,
+.proposal-actions,
+.ui-page-actions,
+.agent-detail-actions,
+.meeting-lifecycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dashboard-action-card footer {
+  align-items: center;
+  row-gap: 12px;
+}
+.dashboard-action-card footer > span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dashboard-action-card p {
+  max-width: 72ch;
+  line-height: 1.6;
+}
+.dashboard-action-main strong {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.dashboard-action-main > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.dashboard-grid {
+  align-items: start;
+}
+.app-shell .dashboard-section {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.app-shell .dashboard-section > header {
+  padding-block: 4px;
+}
+.dashboard-action-card {
+  border-radius: 8px;
+}
+.dashboard-grid > .dashboard-section {
+  min-height: 0;
+}
+.detail-tabs button,
+.deal-tabs button,
+.conversation-channels > button,
+.record-segment-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.detail-tabs button > svg,
+.deal-tabs button > svg {
+  flex-shrink: 0;
+}
+.record-segment-label {
+  min-width: 0;
+}
+.record-segment-label > svg {
+  flex-shrink: 0;
+}
+.phase4a-workspace .workspace-rail {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.phase4a-workspace .workspace-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.phase4a-workspace .lead-filters {
+  width: 100%;
+  grid-template-columns: minmax(220px, 1.6fr) repeat(4, minmax(140px, 1fr));
+}
+.lead-fact-strip dd,
+.quick-summary-grid strong,
+.detail-metrics strong {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 761px) {
+  .sidebar-brand-copy,
+  .profile-trigger-copy,
+  .sidebar-collapse > span,
+  .app-sidebar-nav a > span {
+    transition:
+      opacity 320ms ease,
+      max-width 620ms var(--navigation-ease);
+    max-width: 200px;
+  }
+  .sidebar-collapsed .sidebar-brand-copy,
+  .sidebar-collapsed .profile-trigger-copy {
+    display: grid;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .sidebar-collapsed .sidebar-collapse > span,
+  .sidebar-collapsed .app-sidebar-nav a > span {
+    display: inline-block;
+    max-width: 0;
+    opacity: 0;
+  }
+  .sidebar-collapsed .app-sidebar-nav a {
+    gap: 0;
+  }
+  .sidebar-collapsed .sidebar-group-toggle {
+    display: none;
+  }
+  .sidebar-collapsed .sidebar-nav-group + .sidebar-nav-group {
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 760px) {
+  .app-sidebar,
+  .sidebar-collapsed .app-sidebar {
+    transition: transform var(--navigation-duration) var(--navigation-ease);
+  }
+  .app-sidebar {
+    background: rgba(255, 255, 255, 0.96);
+  }
+  .ui-button {
+    min-height: 40px;
+  }
+  .ui-button-sm {
+    min-height: 36px;
+  }
+  .ui-button-feedback {
+    min-inline-size: 140px;
+  }
+  .dashboard-card-actions {
+    justify-content: flex-start;
+    margin-left: 0;
+    width: 100%;
+  }
+  .dashboard-card-actions > button {
+    flex: 0 1 auto;
+  }
+  .detail-tabs button {
+    min-height: 42px;
+  }
+  .ui-page-actions {
+    justify-content: flex-start;
+  }
+  .admin-section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-section-heading > :is(button, .ui-badge) {
+    align-self: flex-start;
+  }
+  .admin-section-heading > div {
+    width: 100%;
+  }
+  .lead-fact-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lead-fact-strip > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .phase4a-workspace .lead-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phase4a-workspace .lead-filters .filter-search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1120px) {
+  .phase4a-workspace .lead-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phase4a-workspace .lead-filters .filter-search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button-label-default,
+  .button-label-hover,
+  .button-motion-icon > span {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+  .button-label-default,
+  .button-motion-icon > span:first-child { opacity: 1; }
+  .button-label-hover,
+  .button-motion-icon > span:last-child { opacity: 0; }
+  .app-shell,
+  .app-sidebar,
+  .sidebar-group-reveal,
+  .sidebar-group-chevron,
+  .sidebar-brand-copy,
+  .profile-trigger-copy,
+  .sidebar-collapse > span,
+  .app-sidebar-nav a > span,
+  .disclosure-chevron,
+  .ui-disclosure::details-content {
+    transition: none;
+    animation: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .ui-modal,
+  .ui-drawer,
+  .profile-popup,
+  .themed-select-menu,
+  .app-sidebar {
+    background: #fff;
+  }
+}

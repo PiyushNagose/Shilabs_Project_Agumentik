@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { Icon } from "../../components/Icon.js";
+import { Button } from "../../components/ui/Button.js";
 import { useAuth } from "./AuthProvider.js";
 
 export function LoginPage(): React.JSX.Element {
@@ -74,9 +75,9 @@ export function LoginPage(): React.JSX.Element {
             </div>
           </div>
           {error ? <p className="form-error">{error}</p> : null}
-          <button disabled={submitting} type="submit">
+          <Button variant="primary" disabled={submitting} aria-busy={submitting} type="submit">
             {submitting ? "Signing in..." : "Sign in"}
-          </button>
+          </Button>
         </form>
       </section>
     </main>

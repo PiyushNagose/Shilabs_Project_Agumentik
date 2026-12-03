@@ -4,6 +4,7 @@ import { App } from "./app/App.js";
 import "./styles.css";
 import "./design-system.css";
 import "./motion.css";
+import "./workspace-polish.css";
 
 const rootElement = document.getElementById("root");
 

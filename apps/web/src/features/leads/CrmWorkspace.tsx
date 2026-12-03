@@ -32,7 +32,7 @@ import { Icon } from "../../components/Icon.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { StatusBadge } from "../../components/StatusBadge.js";
 import { useToast } from "../../components/ToastProvider.js";
-import { Button, Modal, Select } from "../../components/ui/index.js";
+import { Button, Disclosure, Modal, NavigationIcon, Select } from "../../components/ui/index.js";
 import {
   accelerateFollowUpSequenceForE2E,
   assignLead,
@@ -125,13 +125,13 @@ export type DetailTab =
 const detailTabs: DetailTab[] = [
   "Overview",
   "Conversation",
-  "Qualification",
-  "Proposals",
-  "Activities",
   "Tasks",
+  "Qualification",
   "Meetings",
+  "Proposals",
   "Deal",
-  "AI Insights"
+  "AI Insights",
+  "Activities"
 ];
 
 interface CrmWorkspaceProps {
@@ -566,39 +566,43 @@ export function NewLeadForm({
             value={source}
           />
         </label>
-        <label>
-          Lead type
-          <input
-            onChange={(event) => setLeadType(event.target.value)}
-            placeholder="New business, existing customer..."
-            value={leadType}
-          />
-        </label>
-        <label>
-          Country
-          <input
-            autoComplete="country-name"
-            onChange={(event) => setCountry(event.target.value)}
-            value={country}
-          />
-        </label>
-        <label>
-          Priority
-          <Select
-            ariaLabel="Lead priority"
-            onChange={setPriority}
-            options={[
-              { value: "NORMAL", label: "Normal" },
-              { value: "HIGH", label: "High" },
-              { value: "URGENT", label: "Urgent" }
-            ]}
-            value={priority}
-          />
-        </label>
-        <label>
-          Campaign
-          <input onChange={(event) => setCampaign(event.target.value)} value={campaign} />
-        </label>
+        <Disclosure title="Additional lead details" className="lead-create-wide lead-create-additional">
+          <div className="lead-create-form-grid">
+            <label>
+              Lead type
+              <input
+                onChange={(event) => setLeadType(event.target.value)}
+                placeholder="New business, existing customer..."
+                value={leadType}
+              />
+            </label>
+            <label>
+              Country
+              <input
+                autoComplete="country-name"
+                onChange={(event) => setCountry(event.target.value)}
+                value={country}
+              />
+            </label>
+            <label>
+              Priority
+              <Select
+                ariaLabel="Lead priority"
+                onChange={setPriority}
+                options={[
+                  { value: "NORMAL", label: "Normal" },
+                  { value: "HIGH", label: "High" },
+                  { value: "URGENT", label: "Urgent" }
+                ]}
+                value={priority}
+              />
+            </label>
+            <label>
+              Campaign
+              <input onChange={(event) => setCampaign(event.target.value)} value={campaign} />
+            </label>
+          </div>
+        </Disclosure>
         <label className="lead-create-wide">
           Requirement
           <textarea
@@ -2750,14 +2754,14 @@ export function CrmWorkspace({
                 Pipeline
               </button>
             </div>
-            <button
-              className="workspace-create-button"
+            <Button
+              variant="primary"
               onClick={() => setCreateLeadOpen(true)}
               type="button"
             >
               <Plus size={16} />
               New lead
-            </button>
+            </Button>
             {canSyncZoho ? (
               <button
                 className="workspace-sync-button"
@@ -3524,6 +3528,7 @@ function LeadDetail({
             role="tab"
             type="button"
           >
+            <NavigationIcon label={tab} />
             {tab === "Activities" ? "Sessions" : tab}
           </button>
         ))}
@@ -4109,14 +4114,14 @@ function LeadBriefingPanel({
 }): React.JSX.Element {
   const latest = briefingState.leadBriefings[0] ?? null;
   const generateAction = (
-    <button
+    <Button variant="primary"
       disabled={briefingState.saving || !lead.id}
       onClick={() => void onGenerate()}
       type="button"
     >
       <Icon name="sparkles" size={16} />
       Generate briefing
-    </button>
+    </Button>
   );
 
   return (
@@ -4317,7 +4322,7 @@ function MeetingPanel({
               : ""}
           </small>
           {request.providerLastError ? <small>{request.providerLastError}</small> : null}
-          {request.partyNotificationNote ? <small>{request.partyNotificationNote}</small> : null}
+          {request.partyNotificationNote ? <small>{/OC-\d+|notification semantics/i.test(request.partyNotificationNote) ? "Customer invitation delivery has not been confirmed." : request.partyNotificationNote}</small> : null}
         </div>
         {request.status === "CONFIRMED" ? (
           <div
@@ -4524,14 +4529,14 @@ function MeetingPanel({
         </div>
 
         <div className="proposal-actions meeting-actions">
-          <button
+          <Button variant="primary"
             disabled={!canRequest || meetingState.saving}
             onClick={() => void onRequest()}
             type="button"
           >
             <Icon name="check" size={16} />
             {currentHasSlots ? "Times available" : "Find available times"}
-          </button>
+          </Button>
           <button
             disabled={meetingState.saving}
             onClick={() => void onRefresh(lead.id)}
@@ -4634,7 +4639,7 @@ function ProposalReviewPanel({
             knowledge evidence.
           </span>
           <div className="proposal-actions">
-            <button
+            <Button variant="primary"
               aria-label="Generate grounded proposal"
               disabled={proposalState.generating}
               onClick={() => void onGenerate()}
@@ -4642,7 +4647,7 @@ function ProposalReviewPanel({
             >
               <Icon name="sparkles" size={16} />
               {proposalState.generating ? "Generating proposal" : "Generate grounded proposal"}
-            </button>
+            </Button>
             <button
               disabled={proposalState.generating}
               onClick={() => void onRefresh()}
@@ -4810,26 +4815,26 @@ function ProposalReviewPanel({
               </button>
             ) : null}
             {canApprove && selectedProposal.status === "WAITING_APPROVAL" ? (
-              <button
-                className="ui-button ui-button-primary"
+              <Button
+                variant="primary"
                 disabled={proposalState.saving || !latestVersion}
                 onClick={() => void onApprove()}
                 type="button"
               >
                 <Icon name="check" size={16} />
                 Approve
-              </button>
+              </Button>
             ) : null}
             {canSend ? (
-              <button
-                className="ui-button ui-button-primary"
+              <Button
+                variant="primary"
                 disabled={proposalState.saving || !selectedProposal.approvedVersion}
                 onClick={() => void onSend()}
                 type="button"
               >
                 <Icon name="send" size={16} />
                 Send approved
-              </button>
+              </Button>
             ) : null}
             <button disabled={proposalState.saving} onClick={() => void onRefresh()} type="button">
               <Icon name="refresh" size={16} />

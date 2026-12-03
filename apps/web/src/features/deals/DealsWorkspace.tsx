@@ -27,7 +27,7 @@ import {
   UserRound
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, Button, Drawer, Modal, Select } from "../../components/ui/index.js";
+import { Badge, Button, Drawer, Modal, NavigationIcon, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { isWorkspaceManager } from "../auth/workspace-access.js";
@@ -124,6 +124,7 @@ function DealRelations({
             onClick={() => setTab(id)}
             type="button"
           >
+            <NavigationIcon label={label} />
             {label}
             <span>{count}</span>
           </button>

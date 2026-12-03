@@ -5,6 +5,7 @@ import type { SalesActionDashboardDto, SalesActionDashboardItemDto } from "@shil
 import { Icon } from "../../components/Icon.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { StatusBadge } from "../../components/StatusBadge.js";
+import { Button, Disclosure } from "../../components/ui/index.js";
 import { useToast } from "../../components/ToastProvider.js";
 import {
   acknowledgeNotification,
@@ -168,6 +169,10 @@ function DashboardSection({
     : groupedItems.slice(0, DASHBOARD_SECTION_PREVIEW_LIMIT);
   const hiddenCount = Math.max(groupedItems.length - visibleItems.length, 0);
 
+  if (!items.length) {
+    return <Disclosure title={title} count={0}><p>{emptyDetail}</p></Disclosure>;
+  }
+
   return (
     <section className={`dashboard-section${expanded ? " is-expanded" : ""}`} aria-label={title}>
       <header>
@@ -212,25 +217,25 @@ function DashboardSection({
                   <div className="dashboard-card-actions">
                     {renderEscalation?.(group.item)}
                     {group.item.leadId ? (
-                      <button
+                      <Button size="sm"
                         onClick={() => openDashboardItem(group.item, onOpenLead)}
                         type="button"
                       >
                         <Icon name="briefcase" size={15} />
                         Open workspace
-                      </button>
+                      </Button>
                     ) : null}
                     {notificationIdFromItem(group.item) ? (
-                      <button onClick={() => void onAcknowledge(group.item)} type="button">
+                      <Button size="sm" onClick={() => void onAcknowledge(group.item)} type="button">
                         <Icon name="check" size={15} />
                         Acknowledge
-                      </button>
+                      </Button>
                     ) : null}
                     {isDomainEventItem(group.item) ? (
-                      <button onClick={() => void onRetry(group.item)} type="button">
+                      <Button size="sm" onClick={() => void onRetry(group.item)} type="button">
                         <Icon name="refresh" size={15} />
                         Retry
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </footer>
@@ -490,22 +495,22 @@ export function SalesActionDashboard({
                   <div className="dashboard-card-actions">
                     {renderEscalation(item)}
                     {item.leadId ? (
-                      <button onClick={() => openDashboardItem(item, onOpenLead)} type="button">
+                      <Button size="sm" onClick={() => openDashboardItem(item, onOpenLead)} type="button">
                         <Icon name="briefcase" size={15} />
                         Open workspace
-                      </button>
+                      </Button>
                     ) : null}
                     {notificationIdFromItem(item) ? (
-                      <button onClick={() => void acknowledgeDashboardItem(item)} type="button">
+                      <Button size="sm" onClick={() => void acknowledgeDashboardItem(item)} type="button">
                         <Icon name="check" size={15} />
                         Acknowledge
-                      </button>
+                      </Button>
                     ) : null}
                     {isDomainEventItem(item) ? (
-                      <button onClick={() => void retryDashboardItem(item)} type="button">
+                      <Button size="sm" onClick={() => void retryDashboardItem(item)} type="button">
                         <Icon name="refresh" size={15} />
                         Retry
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </footer>
@@ -596,10 +601,10 @@ export function SalesActionDashboard({
                       <span>Updated {formatDate(item.occurredAt)}</span>
                       <div className="dashboard-card-actions">
                         {item.leadId ? (
-                          <button onClick={() => openDashboardItem(item, onOpenLead)} type="button">
+                          <Button size="sm" onClick={() => openDashboardItem(item, onOpenLead)} type="button">
                             <Icon name="briefcase" size={15} />
                             Open meeting
-                          </button>
+                          </Button>
                         ) : null}
                       </div>
                     </footer>

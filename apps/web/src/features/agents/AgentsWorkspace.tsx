@@ -33,7 +33,7 @@ import {
   Wrench,
   XCircle
 } from "lucide-react";
-import { Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
+import { Badge, Button, Card, Disclosure, Modal, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { isWorkspaceManager } from "../auth/workspace-access.js";
@@ -656,11 +656,7 @@ function AgentOverview({ agent }: { agent: AgentDetailDto }): React.JSX.Element 
     { adapter?: string; capability?: string; managed?: boolean } | undefined;
   return (
     <section className="agent-detail-grid">
-      <Card>
-        <header>
-          <Bot size={17} />
-          <h3>Capability configuration</h3>
-        </header>
+      <Disclosure title="Capability configuration" icon={Bot}>
         <dl>
           <div>
             <dt>Type</dt>
@@ -679,12 +675,8 @@ function AgentOverview({ agent }: { agent: AgentDetailDto }): React.JSX.Element 
             <dd>{definition?.managed ? "Existing CRM service" : "Custom definition"}</dd>
           </div>
         </dl>
-      </Card>
-      <Card>
-        <header>
-          <ShieldCheck size={17} />
-          <h3>Governance</h3>
-        </header>
+      </Disclosure>
+      <Disclosure title="Approval and version rules" icon={ShieldCheck}>
         <p>
           Published versions are immutable. Status changes are audited, workspace-scoped, and
           broadcast through realtime updates.
@@ -693,7 +685,7 @@ function AgentOverview({ agent }: { agent: AgentDetailDto }): React.JSX.Element 
           Execution summaries expose business outcomes; provider payloads and technical diagnostics
           remain outside this workspace.
         </p>
-      </Card>
+      </Disclosure>
     </section>
   );
 }

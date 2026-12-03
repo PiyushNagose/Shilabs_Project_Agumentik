@@ -2794,7 +2794,7 @@ describe("web app", () => {
     expect(await screen.findByText("Zoho Bigin")).toBeTruthy();
     expect(await screen.findByText("Queued And Failed Work")).toBeTruthy();
     expect(await screen.findByText("Provider And Retry Errors")).toBeTruthy();
-    expect(await screen.findByText("Usage And Cost Evidence")).toBeTruthy();
+    fireEvent.click(await screen.findByText("Usage and cost details"));
     expect(
       await screen.findByText("No provider billing feed or token-cost evidence is persisted for R28")
     ).toBeTruthy();

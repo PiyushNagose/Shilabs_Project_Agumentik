@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import type { PublicUser, ScoringConfigDto } from "@shilabs/shared-types";
-import { Badge, Button, Card } from "../../components/ui/index.js";
+import { Badge, Button, Card, Disclosure } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { isWorkspaceAdmin, isWorkspaceManager, workspaceRole } from "../auth/workspace-access.js";
@@ -171,10 +171,9 @@ export function SettingsWorkspace({
           </div>
         </form>
       </Card>
-      <Card className="admin-settings-section">
+      <Disclosure title="Lead prioritization" className="admin-settings-section" defaultOpen={Boolean(resource.error)}>
         <div className="admin-section-heading">
           <div>
-            <h2>Lead prioritization</h2>
             <p>These shared rules affect how new leads are prioritized throughout the platform.</p>
           </div>
           <Badge tone={isWorkspaceAdmin(currentUser) ? "success" : "neutral"}>
@@ -270,7 +269,7 @@ export function SettingsWorkspace({
             </div>
           </form>
         ) : null}
-      </Card>
+      </Disclosure>
       {isWorkspaceManager(currentUser) ? (
         <FollowUpPoliciesSection accessToken={accessToken} />
       ) : null}
@@ -281,7 +280,9 @@ export function SettingsWorkspace({
           connections remain in <a href="/integrations">Integrations</a>.
         </span>
       </section>
-      <PrivacySection accessToken={accessToken} currentUser={currentUser} />
+      <Disclosure title="Privacy and retention">
+        <PrivacySection accessToken={accessToken} currentUser={currentUser} />
+      </Disclosure>
     </main>
   );
 }

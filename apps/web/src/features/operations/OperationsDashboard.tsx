@@ -10,6 +10,7 @@ import type {
 import { Icon } from "../../components/Icon.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { StatusBadge } from "../../components/StatusBadge.js";
+import { Disclosure } from "../../components/ui/index.js";
 import { getOperationsDashboard, retryDomainEvent } from "../../services/api-client.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { InboundEmailReview } from "./InboundEmailReview.js";
@@ -493,17 +494,13 @@ export function OperationsDashboard({
         )}
       </section>
 
-      <section className="dashboard-section">
-        <header>
-          <h3>Usage And Cost Evidence</h3>
-          <StatusBadge>{dashboard.usage.length}</StatusBadge>
-        </header>
+      <Disclosure title="Usage and cost details" count={dashboard.usage.length}>
         <div className="operations-grid">
           {dashboard.usage.map((item) => (
             <UsageCard item={item} key={item.key} />
           ))}
         </div>
-      </section>
+      </Disclosure>
     </section>
   );
 }

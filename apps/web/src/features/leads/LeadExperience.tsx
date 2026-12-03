@@ -16,7 +16,7 @@ import {
   Sparkles,
   UserRound
 } from "lucide-react";
-import { Badge, Button, Drawer } from "../../components/ui/index.js";
+import { Badge, Button, Disclosure, Drawer } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { formatDateTime } from "../../utils/date-time.js";
 
@@ -171,7 +171,7 @@ export function LeadTimeline({ activities }: { activities: ActivityDto[] }): Rea
             {!ownershipActivityDescription(activity) &&
             activity.summary &&
             activity.description !== activity.summary ? (
-              <small>{activity.description}</small>
+              <Disclosure title="More details"><p>{activity.description}</p></Disclosure>
             ) : null}
           </article>
         </li>

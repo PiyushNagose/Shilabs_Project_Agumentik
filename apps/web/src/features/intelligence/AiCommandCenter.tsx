@@ -13,7 +13,7 @@ import {
   UserRoundCheck,
   UsersRound
 } from "lucide-react";
-import { Badge, Button, Card, Select } from "../../components/ui/index.js";
+import { Badge, Button, Card, Disclosure, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { getAiCommandCenter } from "../../services/api-client.js";
 import { useRealtime } from "../realtime/RealtimeProvider.js";
@@ -177,14 +177,7 @@ export function AiCommandCenter({
           </p>
         </Card>
       </div>
-      <section className="accountability-section" aria-label="Human accountability metrics">
-        <header>
-          <div>
-            <span className="section-eyebrow">HUMAN ACCOUNTABILITY</span>
-            <h3>Team outcomes</h3>
-          </div>
-          <Badge tone="accent">Persisted data</Badge>
-        </header>
+      <Disclosure title="Team performance" icon={UsersRound}>
         <div className="accountability-grid">
           <AccountabilityMetric
             label="Response time"
@@ -222,15 +215,8 @@ export function AiCommandCenter({
             value={money(data?.humanKpis.averageDealValue, data?.humanKpis.currency)}
           />
         </div>
-      </section>
-      <section className="accountability-section" aria-label="AI accountability metrics">
-        <header>
-          <div>
-            <span className="section-eyebrow">AI ACCOUNTABILITY</span>
-            <h3>Automation outcomes</h3>
-          </div>
-          <Badge tone="success">Governed</Badge>
-        </header>
+      </Disclosure>
+      <Disclosure title="Automation performance" icon={Bot}>
         <div className="accountability-grid ai">
           <AccountabilityMetric label="Follow-ups sent" value={data?.aiKpis.followUpsSent ?? 0} />
           <AccountabilityMetric
@@ -253,7 +239,7 @@ export function AiCommandCenter({
           />
           <AccountabilityMetric label="AI to human handovers" value={data?.aiKpis.handovers ?? 0} />
         </div>
-      </section>
+      </Disclosure>
       <Card className="command-center-table-card">
         <header>
           <div>

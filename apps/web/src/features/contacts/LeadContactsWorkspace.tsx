@@ -23,7 +23,7 @@ import {
   UserRound
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, Button, Modal, Select } from "../../components/ui/index.js";
+import { Badge, Button, Modal, NavigationIcon, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import {
@@ -424,7 +424,7 @@ export function LeadContactsWorkspace({
               onClick={() => setSegment(item.id)}
               type="button"
             >
-              <span>{item.label}</span>
+              <span className="record-segment-label"><NavigationIcon label={item.label} />{item.label}</span>
               <strong>
                 {contactViews.filter((view) => contactSegmentMatch(item.id, view)).length}
               </strong>
