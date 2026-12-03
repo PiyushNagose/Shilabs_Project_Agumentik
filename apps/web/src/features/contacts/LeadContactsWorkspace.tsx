@@ -551,7 +551,7 @@ export function LeadContactsWorkspace({
                     <span>
                       <Clock3 size={14} /> Last engagement
                     </span>
-                    <strong>{formatDate(lead?.lastActivityAt ?? contact.updatedAt)}</strong>
+                    <time dateTime={lead?.lastActivityAt ?? contact.updatedAt}>{formatDate(lead?.lastActivityAt ?? contact.updatedAt)}</time>
                     <p>{lead?.nextAction ?? "No next action"}</p>
                   </div>
                   <div className="contact-card-score">

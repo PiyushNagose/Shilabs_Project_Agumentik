@@ -366,7 +366,7 @@ export function LeadQuickView({
             <article>
               <Mail size={16} />
               <span>Last activity</span>
-              <strong>{formatDate(lead.lastActivityAt)}</strong>
+              <time dateTime={lead.lastActivityAt ?? undefined}>{formatDate(lead.lastActivityAt)}</time>
             </article>
             <article>
               <Clock3 size={16} />

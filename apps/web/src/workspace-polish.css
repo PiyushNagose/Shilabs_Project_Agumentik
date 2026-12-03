@@ -553,6 +553,19 @@
   text-transform: none;
   font-weight: var(--weight-medium);
 }
+.app-shell :is(.agent-execution-trace small, .agent-detail-title > div > span) {
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  text-transform: none;
+}
+.app-shell .agent-detail-kpis .ui-card > time {
+  align-self: end;
+  font-size: var(--type-small);
+  font-weight: var(--weight-regular);
+}
+.ui-overlay .quick-summary-grid article > time {
+  grid-column: 2;
+}
 :is(.app-shell, .ui-overlay)
   :is(
     .timeline-heading strong,

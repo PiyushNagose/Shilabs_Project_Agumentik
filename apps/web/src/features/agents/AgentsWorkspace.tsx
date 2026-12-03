@@ -591,8 +591,7 @@ function AgentDetail({
         </Card>
         <Card>
           <span>Last execution</span>
-          <strong className="compact-value">{formatDate(agent.lastExecutedAt)}</strong>
-          <small>Persisted business result</small>
+          <time dateTime={agent.lastExecutedAt ?? undefined}>{formatDate(agent.lastExecutedAt)}</time>
         </Card>
       </section>
       <nav className="agent-tabs agent-detail-tabs" aria-label="Agent detail">
