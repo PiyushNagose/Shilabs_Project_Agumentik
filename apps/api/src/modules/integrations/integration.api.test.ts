@@ -5,7 +5,8 @@ import { vi } from "vitest";
 import type {
   AuthResponse,
   IntegrationConnectionDto,
-  IntegrationDashboardDto
+  IntegrationDashboardDto,
+  IntegrationHealthDto
 } from "@shilabs/shared-types";
 import { createApp } from "../../app.js";
 import { prisma } from "../../shared/prisma.js";
@@ -208,7 +209,7 @@ describe("Phase 9 integration management API", () => {
         const response = await api("get", route, actor.token, actor.workspace.id).expect(200);
         expect(response.body).toMatchObject({ configured: false, status: "NOT_CONFIGURED" });
         const account = await prisma.integrationAccount.findUniqueOrThrow({
-          where: { id: response.body.accountId as string }
+          where: { id: (response.body as IntegrationHealthDto).accountId ?? "" }
         });
         expect(account.workspaceId).toBe(actor.workspace.id);
       }

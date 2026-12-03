@@ -64,7 +64,7 @@ describe("authenticated hosted Mailpit capture", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://mailpit.example.test/api/v1/send");
     expect(init.redirect).toBe("error");
-    expect(JSON.parse(String(init.body))).toMatchObject({
+    expect(JSON.parse(typeof init.body === "string" ? init.body : "{}")).toMatchObject({
       To: [{ Email: "client@example.test" }],
       Headers: {
         "X-Shilabs-Idempotency-Key": "capture-key",

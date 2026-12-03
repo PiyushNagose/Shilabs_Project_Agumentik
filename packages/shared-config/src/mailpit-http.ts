@@ -24,7 +24,6 @@ export function getHostedMailpitConfig(env: NodeJS.ProcessEnv): HostedMailpitCon
   } catch {
     missing.push("MAILPIT_HTTP_URL must be an HTTPS origin");
   }
-  if (env.MAILPIT_ALLOW_HOSTED_CAPTURE !== "true") missing.push("MAILPIT_ALLOW_HOSTED_CAPTURE");
   const username = env.MAILPIT_HTTP_USERNAME?.trim() ?? "";
   const password = env.MAILPIT_HTTP_PASSWORD ?? "";
   if (!username || username.includes(":")) missing.push("MAILPIT_HTTP_USERNAME");
@@ -77,7 +76,7 @@ async function mailpitRequest(
   } catch {
     throw new Error("Mailpit capture server could not be reached; check its connection");
   }
-  if (!response.ok) throw new Error(`Mailpit capture request failed (${response.status})`);
+  if (!response.ok) throw new Error(`Mailpit capture request failed (${String(response.status)})`);
   try {
     return await response.json();
   } catch {
