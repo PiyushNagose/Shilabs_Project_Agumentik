@@ -33,7 +33,7 @@ import {
   Wrench,
   XCircle
 } from "lucide-react";
-import { Badge, Button, Card, Disclosure, Modal, Select } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card, Disclosure, Modal, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { isWorkspaceManager } from "../auth/workspace-access.js";
@@ -345,17 +345,17 @@ function AgentsList({
           <Card>
             <Bot size={17} />
             <span>Total agents</span>
-            <strong>{resource.data.summary.totalAgents}</strong>
+            <strong><AnimatedNumber value={resource.data.summary.totalAgents} /></strong>
           </Card>
           <Card>
             <Play size={17} />
             <span>Active</span>
-            <strong>{resource.data.summary.activeAgents}</strong>
+            <strong><AnimatedNumber value={resource.data.summary.activeAgents} /></strong>
           </Card>
           <Card>
             <Activity size={17} />
             <span>Executions</span>
-            <strong>{resource.data.summary.totalExecutions}</strong>
+            <strong><AnimatedNumber value={resource.data.summary.totalExecutions} /></strong>
           </Card>
           <Card>
             <ShieldCheck size={17} />
@@ -363,7 +363,7 @@ function AgentsList({
             <strong>
               {resource.data.summary.successRate === null
                 ? "-"
-                : `${String(resource.data.summary.successRate)}%`}
+                : <AnimatedNumber value={resource.data.summary.successRate} suffix="%" />}
             </strong>
           </Card>
         </section>
@@ -581,12 +581,12 @@ function AgentDetail({
         </Card>
         <Card>
           <span>Total executions</span>
-          <strong>{agent.executionCount}</strong>
+          <strong><AnimatedNumber value={agent.executionCount} /></strong>
           <small>{agent.successfulExecutionCount} successful</small>
         </Card>
         <Card>
           <span>Success rate</span>
-          <strong>{agent.successRate === null ? "-" : `${String(agent.successRate)}%`}</strong>
+          <strong>{agent.successRate === null ? "-" : <AnimatedNumber value={agent.successRate} suffix="%" />}</strong>
           <small>{agent.failedExecutionCount} failed</small>
         </Card>
         <Card>

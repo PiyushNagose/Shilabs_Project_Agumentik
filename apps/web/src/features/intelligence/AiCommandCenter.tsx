@@ -13,7 +13,7 @@ import {
   UserRoundCheck,
   UsersRound
 } from "lucide-react";
-import { Badge, Button, Card, Disclosure, Select } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card, Disclosure, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { getAiCommandCenter } from "../../services/api-client.js";
 import { useRealtime } from "../realtime/RealtimeProvider.js";
@@ -154,7 +154,7 @@ export function AiCommandCenter({
         />
         <Metric
           label="Pipeline value"
-          value={Number(metrics?.pipelineValue ?? 0).toLocaleString()}
+          value={Number(metrics?.pipelineValue ?? 0)}
           icon={<CircleDollarSign size={18} />}
         />
       </section>
@@ -202,7 +202,7 @@ export function AiCommandCenter({
           <AccountabilityMetric label="Opportunities" value={data?.humanKpis.opportunities ?? 0} />
           <AccountabilityMetric
             label="Conversion"
-            value={`${String(data?.humanKpis.conversionRate ?? 0)}%`}
+            value={<AnimatedNumber value={data?.humanKpis.conversionRate ?? 0} suffix="%" />}
           />
           <AccountabilityMetric
             label="Revenue"
@@ -228,7 +228,7 @@ export function AiCommandCenter({
           <AccountabilityMetric label="Re-engagement" value={data?.aiKpis.reengagements ?? 0} />
           <AccountabilityMetric
             label="Follow-up conversion"
-            value={`${String(data?.aiKpis.followUpConversionRate ?? 0)}%`}
+            value={<AnimatedNumber value={data?.aiKpis.followUpConversionRate ?? 0} suffix="%" />}
           />
           <AccountabilityMetric label="Leads revived" value={data?.aiKpis.leadsRevived ?? 0} />
           <AccountabilityMetric
@@ -326,7 +326,7 @@ function Metric({
     <Card className="command-center-metric">
       <span>{label}</span>
       {icon}
-      <strong>{value}</strong>
+      <strong><AnimatedNumber value={value} /></strong>
     </Card>
   );
 }
@@ -336,25 +336,21 @@ function AccountabilityMetric({
   value
 }: {
   label: string;
-  value: string | number;
+  value: React.ReactNode;
 }): React.JSX.Element {
   return (
     <Card className="accountability-metric">
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong>{typeof value === "string" || typeof value === "number" ? <AnimatedNumber value={value} /> : value}</strong>
     </Card>
   );
 }
 
-function minutes(value: number | null | undefined): string {
-  return value === null || value === undefined ? "Unavailable" : `${String(value)} min`;
+function minutes(value: number | null | undefined): React.ReactNode {
+  return value === null || value === undefined ? "Unavailable" : <AnimatedNumber value={value} suffix=" min" />;
 }
 
-function money(value: string | undefined, currency: string | undefined): string {
+function money(value: string | undefined, currency: string | undefined): React.ReactNode {
   if (!value || !currency) return "Unavailable";
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0
-  }).format(Number(value));
+  return <AnimatedNumber value={value} currency={currency} fractionDigits={0} />;
 }

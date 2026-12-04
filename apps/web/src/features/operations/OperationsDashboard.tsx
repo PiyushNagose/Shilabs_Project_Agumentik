@@ -10,7 +10,7 @@ import type {
 import { Icon } from "../../components/Icon.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { StatusBadge } from "../../components/StatusBadge.js";
-import { Disclosure } from "../../components/ui/index.js";
+import { AnimatedNumber, Disclosure } from "../../components/ui/index.js";
 import { getOperationsDashboard, retryDomainEvent } from "../../services/api-client.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { InboundEmailReview } from "./InboundEmailReview.js";
@@ -342,11 +342,11 @@ export function OperationsDashboard({
         </div>
         <div className="dashboard-total" aria-label="Operational attention items">
           <strong>
-            {unhealthyProviders +
+            <AnimatedNumber value={unhealthyProviders +
               dashboard.work.failedCount +
               dashboard.work.attentionRequiredCount +
               (dashboard.incomingEmailReviewCount ?? 0) +
-              (dashboard.incomingWhatsAppReviewCount ?? 0)}
+              (dashboard.incomingWhatsAppReviewCount ?? 0)} />
           </strong>
           <span>attention items</span>
         </div>
@@ -365,19 +365,19 @@ export function OperationsDashboard({
       <div className="dashboard-summary-grid operations-summary-grid">
         <span>
           <small>Provider issues</small>
-          <strong>{unhealthyProviders}</strong>
+          <strong><AnimatedNumber value={unhealthyProviders} /></strong>
         </span>
         <span>
           <small>Queued work</small>
-          <strong>{dashboard.work.queuedCount}</strong>
+          <strong><AnimatedNumber value={dashboard.work.queuedCount} /></strong>
         </span>
         <span>
           <small>Failed/attention work</small>
-          <strong>{dashboard.work.failedCount + dashboard.work.attentionRequiredCount}</strong>
+          <strong><AnimatedNumber value={dashboard.work.failedCount + dashboard.work.attentionRequiredCount} /></strong>
         </span>
         <span>
           <small>Unsynced mappings</small>
-          <strong>{dashboard.unsyncedRecords.total}</strong>
+          <strong><AnimatedNumber value={dashboard.unsyncedRecords.total} /></strong>
         </span>
       </div>
 

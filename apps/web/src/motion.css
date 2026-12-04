@@ -8,6 +8,28 @@
   --motion-expand: 700ms;
 }
 
+.ui-animated-number {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+}
+.ui-animated-number > span {
+  grid-area: 1 / 1;
+  font: inherit;
+  color: inherit;
+}
+.ui-number-display {
+  visibility: hidden;
+}
+.ui-animated-number[data-counting] > .ui-number-value {
+  color: transparent;
+}
+.ui-animated-number[data-counting] > .ui-number-display {
+  visibility: visible;
+}
+.ui-number-display::after {
+  content: attr(data-display);
+}
+
 @keyframes contentReveal {
   from {
     opacity: 0;
@@ -98,6 +120,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-animated-number[data-counting] > .ui-number-value { color: inherit; }
+  .ui-animated-number[data-counting] > .ui-number-display { visibility: hidden; }
   .ui-overlay,
   .ui-modal,
   .ui-drawer,

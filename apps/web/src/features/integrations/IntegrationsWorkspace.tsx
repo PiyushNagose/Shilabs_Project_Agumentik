@@ -23,7 +23,7 @@ import {
   Unplug,
   XCircle
 } from "lucide-react";
-import { Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { getCalendarOAuthStatus, navigateToCalendarAuthorization, startCalendarOAuth } from "../../services/api/integrations.js";
@@ -149,22 +149,22 @@ export function IntegrationsWorkspace({ accessToken }: { accessToken: string }):
         <Card>
           <span>Total</span>
           <Settings2 size={18} />
-          <strong>{data?.summary.total ?? 0}</strong>
+          <strong><AnimatedNumber value={data?.summary.total ?? 0} /></strong>
         </Card>
         <Card>
           <span>Connected</span>
           <Check size={18} />
-          <strong>{data?.summary.connected ?? 0}</strong>
+          <strong><AnimatedNumber value={data?.summary.connected ?? 0} /></strong>
         </Card>
         <Card>
           <span>Needs attention</span>
           <TriangleAlert size={18} />
-          <strong>{data?.summary.needsAttention ?? 0}</strong>
+          <strong><AnimatedNumber value={data?.summary.needsAttention ?? 0} /></strong>
         </Card>
         <Card>
           <span>Failed</span>
           <XCircle size={18} />
-          <strong>{data?.summary.failed ?? 0}</strong>
+          <strong><AnimatedNumber value={data?.summary.failed ?? 0} /></strong>
         </Card>
       </section>
       <div className="integration-filters">

@@ -2,7 +2,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import type { PublicUser, WorkspaceRoleName } from "@shilabs/shared-types";
 import { Plus, Search, UserRound, UserRoundX } from "lucide-react";
-import { Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import {
@@ -192,12 +192,12 @@ export function UsersWorkspace({
       <section className="admin-summary" aria-label="Team summary">
         <Card>
           <span>Team members</span>
-          <strong>{resource.data?.length ?? (resource.loading ? "Loading..." : "Unavailable")}</strong>
+          <strong><AnimatedNumber value={resource.data?.length ?? (resource.loading ? "Loading..." : "Unavailable")} /></strong>
         </Card>
         <Card>
           <span>Active</span>
           <strong>
-            {resource.data?.filter((person) => person.status === "ACTIVE").length ?? (resource.loading ? "Loading..." : "Unavailable")}
+            <AnimatedNumber value={resource.data?.filter((person) => person.status === "ACTIVE").length ?? (resource.loading ? "Loading..." : "Unavailable")} />
           </strong>
         </Card>
         <Card>

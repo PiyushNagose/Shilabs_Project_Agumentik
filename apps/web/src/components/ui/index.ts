@@ -1,4 +1,5 @@
 export { Badge } from "./Badge.js";
+export { AnimatedNumber } from "./AnimatedNumber.js";
 export { Button } from "./Button.js";
 export { Card } from "./Card.js";
 export { Disclosure } from "./Disclosure.js";

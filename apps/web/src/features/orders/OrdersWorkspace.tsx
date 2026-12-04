@@ -24,7 +24,7 @@ import {
   Trash2
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, Drawer, Modal, Select } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card, Drawer, Modal, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import {
@@ -582,10 +582,10 @@ export function OrdersWorkspace({
             ["Unfulfilled", String(data.summary.unfulfilled), PackageOpen],
             ["Processing", String(data.summary.processing), Clock3],
             ["Fulfilled today", String(data.summary.fulfilledToday), PackageCheck],
-            ["Revenue today", money(data.summary.revenueToday, data.summary.currency), Banknote],
+            ["Revenue today", <AnimatedNumber value={data.summary.revenueToday} currency={data.summary.currency} />, Banknote],
             [
               "Average value",
-              money(data.summary.averageOrderValue, data.summary.currency),
+              <AnimatedNumber value={data.summary.averageOrderValue} currency={data.summary.currency} />,
               CircleDollarSign
             ]
           ] as const)
@@ -627,7 +627,7 @@ export function OrdersWorkspace({
           <Card className="order-metric" key={label}>
             <span>{label}</span>
             <Icon size={17} />
-            <strong>{value}</strong>
+            <strong>{typeof value === "string" ? <AnimatedNumber value={value} /> : value}</strong>
           </Card>
         ))}
       </section>

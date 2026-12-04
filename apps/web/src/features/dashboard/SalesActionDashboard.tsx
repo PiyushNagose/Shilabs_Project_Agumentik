@@ -5,7 +5,7 @@ import type { SalesActionDashboardDto, SalesActionDashboardItemDto } from "@shil
 import { Icon } from "../../components/Icon.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { StatusBadge } from "../../components/StatusBadge.js";
-import { Button, Disclosure } from "../../components/ui/index.js";
+import { AnimatedNumber, Button, Disclosure } from "../../components/ui/index.js";
 import { useToast } from "../../components/ToastProvider.js";
 import {
   acknowledgeNotification,
@@ -413,7 +413,7 @@ export function SalesActionDashboard({
         <h2>Dashboard</h2>
         <div className="dashboard-header-meta">
           <span className="dashboard-open-items" aria-label="Total action items">
-            <strong>{totalItems}</strong> {totalItems === 1 ? "open item" : "open items"}
+            <strong><AnimatedNumber value={totalItems} /></strong> {totalItems === 1 ? "open item" : "open items"}
           </span>
           {lastUpdatedAt ? (
             <time className="dashboard-updated" dateTime={lastUpdatedAt} aria-live="polite">
@@ -439,7 +439,7 @@ export function SalesActionDashboard({
             ["leads", "Leads"], ["contacts", "Contacts"],
             ["companies", "Companies"], ["openDeals", "Open deals"]
           ] as const).map(([key, label]) => (
-            <span key={key}><small>{label}</small><strong>{dashboard.overview?.[key] ?? "Unavailable"}</strong></span>
+            <span key={key}><small>{label}</small><strong><AnimatedNumber value={dashboard.overview?.[key] ?? "Unavailable"} /></strong></span>
           ))}
         </div>
       </section>
@@ -448,19 +448,19 @@ export function SalesActionDashboard({
         <div className="dashboard-summary-grid">
           <span>
             <small>Proposal approvals</small>
-            <strong>{dashboard.summary.pendingProposalApprovals}</strong>
+            <strong><AnimatedNumber value={dashboard.summary.pendingProposalApprovals} /></strong>
           </span>
           <span>
             <small>Handoff alerts</small>
-            <strong>{dashboard.summary.negotiationAndTakeoverAlerts}</strong>
+            <strong><AnimatedNumber value={dashboard.summary.negotiationAndTakeoverAlerts} /></strong>
           </span>
           <span>
             <small>Failures</small>
-            <strong>{dashboard.summary.failuresRequiringAttention}</strong>
+            <strong><AnimatedNumber value={dashboard.summary.failuresRequiringAttention} /></strong>
           </span>
           <span>
             <small>Meeting actions</small>
-            <strong>{dashboard.summary.meetings}</strong>
+            <strong><AnimatedNumber value={dashboard.summary.meetings} /></strong>
           </span>
         </div>
       </section>

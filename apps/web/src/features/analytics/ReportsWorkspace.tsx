@@ -3,7 +3,7 @@ import { formatDateTime } from "../../utils/date-time.js";
 import { useEffect, useState } from "react";
 import type { ManagerAccountabilityReportDto } from "@shilabs/shared-types";
 import { Bot, Clock3, RefreshCw, TriangleAlert, UserRoundCheck } from "lucide-react";
-import { Badge, Button, Card } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { getManagerAccountabilityReport } from "../../services/api-client.js";
 import { useRealtime } from "../realtime/RealtimeProvider.js";
@@ -105,7 +105,7 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
         <Kpi label="Meetings booked" value={report.humanKpis.meetingsBooked} />
         <Kpi label="Follow-up tasks completed" value={report.humanKpis.followUpsCompleted} />
         <Kpi label="Sales opportunities" value={report.humanKpis.opportunities} />
-        <Kpi label="Won opportunity rate" value={`${String(report.humanKpis.conversionRate)}%`} />
+        <Kpi label="Won opportunity rate" value={<AnimatedNumber value={report.humanKpis.conversionRate} suffix="%" />} />
         <Kpi
           label="Won revenue"
           value={money(report.humanKpis.revenue, report.humanKpis.currency)}
@@ -123,7 +123,7 @@ export function ReportsWorkspace({ accessToken }: { accessToken: string }): Reac
         <Kpi label="Leads re-engaged" value={report.aiKpis.reengagements} />
         <Kpi
           label="Follow-up conversion"
-          value={`${String(report.aiKpis.followUpConversionRate)}%`}
+          value={<AnimatedNumber value={report.aiKpis.followUpConversionRate} suffix="%" />}
         />
         <Kpi label="Leads revived" value={report.aiKpis.leadsRevived} />
         <Kpi label="Human help requested" value={report.aiKpis.humanInterventions} />
@@ -195,30 +195,26 @@ function SummaryMetric({
     <Card className="command-center-metric">
       <span>{label}</span>
       {icon}
-      <strong>{value}</strong>
+      <strong><AnimatedNumber value={value} /></strong>
     </Card>
   );
 }
 
-function Kpi({ label, value }: { label: string; value: string | number }): React.JSX.Element {
+function Kpi({ label, value }: { label: string; value: React.ReactNode }): React.JSX.Element {
   return (
     <Card className="accountability-metric">
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong>{typeof value === "string" || typeof value === "number" ? <AnimatedNumber value={value} /> : value}</strong>
     </Card>
   );
 }
 
-function minutes(value: number | null): string {
-  return value === null ? "Not enough data" : `${String(value)} min`;
+function minutes(value: number | null): React.ReactNode {
+  return value === null ? "Not enough data" : <AnimatedNumber value={value} suffix=" min" />;
 }
 
-function money(value: string, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0
-  }).format(Number(value));
+function money(value: string, currency: string): React.ReactNode {
+  return <AnimatedNumber value={value} currency={currency} fractionDigits={0} />;
 }
 
 function formatDate(value: string): string {

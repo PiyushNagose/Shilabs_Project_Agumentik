@@ -888,3 +888,10 @@
     background: #fff;
   }
 }
+
+.app-shell .ui-animated-number,
+.app-shell .ui-animated-number > span {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}

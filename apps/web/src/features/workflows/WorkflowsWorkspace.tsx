@@ -23,7 +23,7 @@ import {
   XCircle
 } from "lucide-react";
 import type { WorkflowDetailTab } from "../../app/routing.js";
-import { Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
+import { AnimatedNumber, Badge, Button, Card, Modal, Select } from "../../components/ui/index.js";
 import { StateBlock } from "../../components/StateBlock.js";
 import { usePersistedResource } from "../../hooks/usePersistedResource.js";
 import { isWorkspaceManager } from "../auth/workspace-access.js";
@@ -121,22 +121,22 @@ export function WorkflowsWorkspace({
         <Card>
           <span>Total workflows</span>
           <GitBranch size={18} />
-          <strong>{dashboard?.summary.total ?? 0}</strong>
+          <strong><AnimatedNumber value={dashboard?.summary.total ?? 0} /></strong>
         </Card>
         <Card>
           <span>Published</span>
           <Play size={18} />
-          <strong>{dashboard?.summary.published ?? 0}</strong>
+          <strong><AnimatedNumber value={dashboard?.summary.published ?? 0} /></strong>
         </Card>
         <Card>
           <span>Executions</span>
           <Activity size={18} />
-          <strong>{dashboard?.summary.executions ?? 0}</strong>
+          <strong><AnimatedNumber value={dashboard?.summary.executions ?? 0} /></strong>
         </Card>
         <Card>
           <span>Running / waiting</span>
           <Clock3 size={18} />
-          <strong>{dashboard?.summary.running ?? 0}</strong>
+          <strong><AnimatedNumber value={dashboard?.summary.running ?? 0} /></strong>
         </Card>
       </section>
       <Card className="agent-directory">
