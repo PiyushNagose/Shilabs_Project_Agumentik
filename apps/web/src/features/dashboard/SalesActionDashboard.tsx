@@ -409,24 +409,27 @@ export function SalesActionDashboard({
           {error}. Showing the last loaded data.
         </p>
       ) : null}
-      <header className="dashboard-hero">
-        <div>
-          <h2>Dashboard</h2>
+      <header className="dashboard-hero dashboard-page-header">
+        <h2>Dashboard</h2>
+        <div className="dashboard-header-meta">
+          <span className="dashboard-open-items" aria-label="Total action items">
+            <strong>{totalItems}</strong> {totalItems === 1 ? "open item" : "open items"}
+          </span>
           {lastUpdatedAt ? (
-            <small className="dashboard-updated" aria-live="polite">
+            <time className="dashboard-updated" dateTime={lastUpdatedAt} aria-live="polite">
               Updated {formatDate(lastUpdatedAt)}
-            </small>
+            </time>
           ) : null}
         </div>
-        <div className="dashboard-header-actions">
-        <Button size="sm" onClick={() => void loadDashboard()}>
+        <Button
+          aria-busy={loading}
+          disabled={loading}
+          size="sm"
+          variant="secondary"
+          onClick={() => void loadDashboard()}
+        >
           <Icon name="refresh" size={15} /> Refresh
         </Button>
-        <div className="dashboard-total" aria-label="Total action items">
-          <strong>{totalItems}</strong>
-          <span>open items</span>
-        </div>
-        </div>
       </header>
 
       <section className="dashboard-overview" aria-label="CRM overview">

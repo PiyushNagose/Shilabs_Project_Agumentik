@@ -107,6 +107,17 @@ describe("dashboard notification escalation parity", () => {
     expect(within(screen.getByRole("region", { name: "CRM overview" })).getAllByText("Unavailable")).toHaveLength(4);
   });
 
+  it("keeps the count and refresh action in the compact dashboard header", async () => {
+    setup({}, true);
+    const header = screen.getByRole("heading", { name: "Dashboard" }).closest("header");
+    if (!header) throw new Error("Dashboard header missing");
+    expect(header.classList.contains("dashboard-page-header")).toBe(true);
+    expect(within(header).getByLabelText("Total action items").textContent).toContain("1 open item");
+    expect(header.querySelector(".dashboard-total")).toBeNull();
+    fireEvent.click(within(header).getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(resource.reload).toHaveBeenCalledTimes(1));
+  });
+
   it("shows each escalation once in its category for managers", () => {
     setup({}, true);
     expect(screen.getAllByText("Review negotiation")).toHaveLength(1);
