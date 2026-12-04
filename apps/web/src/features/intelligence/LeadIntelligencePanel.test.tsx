@@ -130,7 +130,9 @@ describe("LeadIntelligencePanel custom cadence", () => {
   ])("rejects invalid custom days %j without an API mutation", async (value) => {
     state.data = { ...intelligence(), followUpMode: "CUSTOM", customCadenceDays: [2, 5, 8] };
     await showPanel();
-    fireEvent.change(screen.getByLabelText("Custom follow-up days"), { target: { value } });
+    const input = screen.getByLabelText("Custom follow-up days");
+    await waitFor(() => expect(input).toHaveProperty("value", "2, 5, 8"));
+    fireEvent.change(input, { target: { value } });
     fireEvent.click(screen.getByRole("button", { name: "Save cadence" }));
     expect(screen.getByText(/positive whole day numbers/)).toBeTruthy();
     expect(updateLeadIntelligenceControls).not.toHaveBeenCalled();
