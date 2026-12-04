@@ -20,9 +20,18 @@ export function AnimatedNumber({
     () =>
       new Intl.NumberFormat(locale, {
         ...(currency ? { style: "currency", currency } : {}),
-        ...(fractionDigits !== undefined ? { maximumFractionDigits: fractionDigits } : {})
+        ...(fractionDigits !== undefined
+          ? { maximumFractionDigits: fractionDigits }
+          : !currency
+            ? {
+                maximumFractionDigits:
+                  new Intl.NumberFormat(locale)
+                    .formatToParts(numeric)
+                    .find((part) => part.type === "fraction")?.value.length ?? 0
+              }
+            : {})
       }),
-    [currency, fractionDigits, locale]
+    [currency, fractionDigits, locale, numeric]
   );
   const formatted = Number.isFinite(numeric)
     ? `${formatter.format(numeric)}${suffix}`
@@ -44,6 +53,7 @@ export function AnimatedNumber({
       return;
     }
     let frame = 0;
+    let began = false;
     let start: number | undefined;
     let reveal: Animation | undefined;
     const display = element.querySelector<HTMLElement>(".ui-number-display");
@@ -92,6 +102,14 @@ export function AnimatedNumber({
       frame = requestAnimationFrame(draw);
     };
     const begin = (): void => {
+      if (
+        began ||
+        preference.matches ||
+        element.closest("details:not([open]), [hidden], [inert], [aria-hidden='true']")
+      )
+        return;
+      began = true;
+      observer?.disconnect();
       display.dataset.display = `${formatter.format(0)}${suffix}`;
       element.setAttribute("data-counting", "");
       frame = requestAnimationFrame(draw);
@@ -100,19 +118,31 @@ export function AnimatedNumber({
       typeof IntersectionObserver === "function"
         ? new IntersectionObserver((entries) => {
             if (entries.some((entry) => entry.isIntersecting)) {
-              observer?.disconnect();
               begin();
             }
           })
         : undefined;
-    const rect = element.getBoundingClientRect();
-    if (element.getClientRects().length && rect.bottom >= 0 && rect.top < window.innerHeight)
-      begin();
-    else if (observer) observer.observe(element);
-    else begin();
+    const activate = (): void => {
+      const rect = element.getBoundingClientRect();
+      if (
+        !observer ||
+        (rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top < window.innerHeight)
+      )
+        begin();
+    };
+    const disclosures: HTMLElement[] = [];
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (parent.matches("details")) {
+        disclosures.push(parent);
+        parent.addEventListener("toggle", activate);
+      }
+    }
+    observer?.observe(element);
+    activate();
     preference.addEventListener("change", finish);
     return () => {
       observer?.disconnect();
+      for (const disclosure of disclosures) disclosure.removeEventListener("toggle", activate);
       finish();
       preference.removeEventListener("change", finish);
     };

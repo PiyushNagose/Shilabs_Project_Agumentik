@@ -79,7 +79,7 @@ describe("animated summary numbers", () => {
     expect(callbacks.size).toBe(0);
   });
   it("preserves currency formatting, decimals and suffixes", () => {
-    render(
+    const { container } = render(
       <>
         <AnimatedNumber value="1250.5" currency="INR" locale="en-IN" />
         <AnimatedNumber value={81.5} suffix="%" />
@@ -87,6 +87,13 @@ describe("animated summary numbers", () => {
     );
     expect(screen.getByText("₹1,250.50")).toBeTruthy();
     expect(screen.getByText("81.5%")).toBeTruthy();
+    act(() => {
+      frame(0);
+      frame(500);
+    });
+    expect(container.querySelectorAll<HTMLElement>(".ui-number-display")[1]?.dataset.display).toBe(
+      "71.3%"
+    );
   });
   it("updates live data immediately without restarting a finished entrance", () => {
     const { rerender, container } = render(<AnimatedNumber value={100} />);
@@ -184,5 +191,25 @@ describe("animated summary numbers", () => {
     expect(container.querySelector("[data-counting]")).toBeNull();
     unmount();
     expect(callbacks.size).toBe(0);
+  });
+
+  it("does not play through a closed native disclosure even when its contents have geometry", () => {
+    const { container } = render(
+      <details>
+        <summary>Performance</summary>
+        <AnimatedNumber value={100} />
+      </details>
+    );
+    expect(container.querySelector("[data-counting]")).toBeNull();
+    expect(callbacks.size).toBe(0);
+    const disclosure = container.querySelector("details");
+    if (!disclosure) throw new Error("Disclosure missing");
+    act(() => {
+      disclosure.open = true;
+      disclosure.dispatchEvent(new Event("toggle"));
+      frame(0);
+      frame(500);
+    });
+    expect(container.querySelector<HTMLElement>(".ui-number-display")?.dataset.display).toBe("88");
   });
 });
